@@ -1,9 +1,14 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 import AdminHeader from '../../components/admin/AdminHeader';
 
 const AdminLayout = () => {
+    const location = useLocation();
+
+      useEffect(() => {
+            window.scrollTo(0, 0); 
+        }, [location.pathname]);
     return (
         <div className="flex h-screen bg-slate-50">
             <AdminSidebar />

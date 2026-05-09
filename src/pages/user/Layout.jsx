@@ -1,4 +1,4 @@
-import React, { useState } from 'react'; // 1. Import useState
+import React, { useEffect, useState } from 'react'; // 1. Import useState
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../../components/user/Header';
 import Footer from '../../components/user/Footer';
@@ -22,6 +22,10 @@ const Layout = () => {
         // Reload the page to show the new pin at the top of the feed
         window.location.reload(); 
     };
+      
+    useEffect(() => {
+            window.scrollTo(0, 0); 
+        }, [location.pathname]);
 
     return (
         <div className="flex flex-col min-h-screen bg-slate-50">

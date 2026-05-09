@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import CreatePin from '../../components/user/pins/CreatePin';
-import { getAllPins, deletePinById } from '../../services/pins';
+import { getAllPins, deletePinById, deleteAllPins } from '../../services/pins';
 import { getAllCategories } from '../../services/categories'; // 1. Import the categories service
 import { NavLink } from 'react-router-dom';
 import { HiOutlineTrash } from 'react-icons/hi';
+import { BsTrash2 } from 'react-icons/bs';
+import { Trash2 } from 'lucide-react';
 
 // AdminPin and AdminPinGrid components remain the same...
 const AdminPin = ({ pin, onDelete }) => {
@@ -89,6 +91,17 @@ const ManagePins = () => {
         }
     };
 
+    const handleDeleteAllPins = async () => {
+    if (window.confirm('Are you sure you want to DELETE ALL pins permanently? This cannot be undone.')) {
+        try {
+            await deleteAllPins();
+            setPins([]); // clear UI instantly
+        } catch (err) {
+            alert('Failed to delete all pins.');
+        }
+    }
+};
+
     return (
         <div>
             <h1 className="text-3xl font-bold text-slate-800 mb-6">Manage Pins</h1>
@@ -100,10 +113,21 @@ const ManagePins = () => {
                 </div>
                 
                 <div className="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
-                    <h2 className="text-xl font-bold text-slate-700 mb-4">All Pins ({pins.length})</h2>
-                    {loading && <p>Loading pins...</p>}
-                    {error && <p className="text-red-500">{error}</p>}
-                    {!loading && !error && <AdminPinGrid pins={pins} onDelete={handleDeletePin} />}
+                    <div className="flex items-center justify-between mb-4">
+                        <h2 className="text-xl font-bold text-slate-700">
+                        All Pins ({pins.length})
+                        </h2>
+                        <button onClick={handleDeleteAllPins} className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm">
+                            <Trash2 size={16} />
+                            Delete All Pins
+                         </button>
+                    </div>
+
+                    {loading && <p className="text-slate-500 text-sm">Loading pins...</p>}
+                    {error && <p className="text-red-500 text-sm">{error}</p>}
+                    {!loading && !error && (
+                        <AdminPinGrid pins={pins} onDelete={handleDeletePin} />
+                    )}
                 </div>
             </div>
         </div>

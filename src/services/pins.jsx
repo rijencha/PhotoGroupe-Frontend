@@ -216,3 +216,26 @@ export const getPinsByAuthorId = async (authorId) => {
     }
     return await response.json();
 };
+
+/**
+ * Deletes ALL pins (Admin only)
+ * @returns {Promise<void>}
+ */
+export const deleteAllPins = async () => {
+    // First get all pins
+    const response = await fetch(API_URL);
+    if (!response.ok) {
+        throw new Error('Failed to fetch pins.');
+    }
+
+    const pins = await response.json();
+
+    // Delete all pins one by one
+    await Promise.all(
+        pins.map(pin =>
+            fetch(`${API_URL}/${pin.id}`, {
+                method: 'DELETE',
+            })
+        )
+    );
+};

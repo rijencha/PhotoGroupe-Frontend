@@ -17,7 +17,7 @@ import { doLogout } from '../../services/auth';
 import { getUserById, getUsersByIds, acceptFriendRequest, declineOrCancelFriendRequest, updateUser } from '../../services/users';
 import { getConversationsForUser } from '../../services/chat';
 
-const Header = () => {
+const Header = ({ onAuthClick }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -31,6 +31,7 @@ const Header = () => {
     const profileRef = useRef(null);
     const notificationsRef = useRef(null);
     const messagesRef = useRef(null);
+    const [isLoginView, setIsLoginView] = useState(true);
 
     const fetchCurrentUser = async () => {
         const userStored = localStorage.getItem('CURRENT_USER');
@@ -316,7 +317,7 @@ const Header = () => {
                         ) : (
                             <div className="hidden md:flex items-center space-x-2">
                                 <NavLink to="/" className="text-slate-700 hover:text-sky-600 px-4 py-2 rounded-md text-sm font-medium">Log In</NavLink>
-                                <NavLink to="/" className="bg-sky-500 text-white px-4 py-2 rounded-full hover:bg-sky-600 text-sm font-medium shadow-sm">Sign Up</NavLink>
+                                <NavLink to="/" state={{ signup: true }} className="bg-sky-500 text-white px-4 py-2 rounded-full hover:bg-sky-600 text-sm font-medium shadow-sm">Sign Up</NavLink>
                             </div>
                         )}
 
@@ -380,7 +381,7 @@ const Header = () => {
                         ) : (
                             <div className="px-2 space-y-2">
                                 <NavLink to="/" onClick={() => setIsMenuOpen(false)} className="block px-3 py-2 rounded-md text-base text-center font-medium text-slate-700 hover:bg-slate-50">Log In</NavLink>
-                                <NavLink to="/" onClick={() => setIsMenuOpen(false)} className="block bg-sky-500 text-white text-center px-5 py-2 rounded-full hover:bg-sky-600 font-medium shadow-sm">Sign Up</NavLink>
+                                <NavLink to="/" onClick={() => setIsMenuOpen(false)} state={{ signup: true }} className="block bg-sky-500 text-white text-center px-5 py-2 rounded-full hover:bg-sky-600 font-medium shadow-sm">Sign Up</NavLink>
                             </div>
                         )}
                     </div>

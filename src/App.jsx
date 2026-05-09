@@ -20,15 +20,30 @@ import Chat from './pages/user/Chat';
 import ManageCategories from './pages/admin/ManageCategories';
 import ManageUsers from './pages/admin/ManageUsers';
 import ViewUser from './pages/admin/ViewUser';
+import PhotographerOnboarding from './components/photographer/onboarding/PhotographerOnboarding';
+import PhotographerDashboard from './pages/photographer/PhotoDashboard';
+import NotFound from './pages/NotFound';
+import AuthForm from './components/user/auth/AuthTabs';
+
+import Profile from './components/user/booking/Profile';
+import PhotographerList from './pages/user/PhotographerList';
+
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/auth" element={<AuthForm />} />
         {/* User-facing routes */}
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="onboarding" element={<Onboarding />} />
+          <Route path="lists" element={<PhotographerList />} />
+          <Route path="lists/:photographerId" element={<Profile/>} />
+          {/* //phoytographer routes */}
+          <Route path="onboarding/photographer" element={<PhotographerOnboarding />} />
+          <Route path="dashboard" element={<PhotographerDashboard />} />
+          {/* //*** */ }
           <Route path="pin/:pinId" element={<PinDetail />} />
           <Route path="pin/:pinId/edit" element={<EditPin />} />
           <Route path="explore" element={<Explore/>} /> 
@@ -36,6 +51,7 @@ function App() {
           <Route path="profile/:userId" element={<UserProfile />} />
           <Route path="friends" element={<Friends />} />
           <Route path="messages/:otherUserId" element={<Chat />} /> 
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* Admin routes */}

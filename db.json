@@ -102,7 +102,8 @@
       ],
       "createdAt": "2025-09-01T02:40:17.108Z",
       "friends": [
-        "bd34"
+        "bd34",
+        "3f07"
       ],
       "friendRequestsSent": [],
       "friendRequestsReceived": [],
@@ -214,7 +215,9 @@
       "password": "594e27bf74451a4f5b399c4ebcb9c3f26ebd8004044443b4b2459aa1255b0828",
       "interests": [],
       "createdAt": "2026-01-16T06:57:00.598Z",
-      "friends": [],
+      "friends": [
+        "87c4"
+      ],
       "friendRequestsSent": [],
       "friendRequestsReceived": [],
       "notifications": []
@@ -230,441 +233,168 @@
       "friendRequestsSent": [],
       "friendRequestsReceived": [],
       "notifications": []
+    },
+    {
+      "id": "46be",
+      "name": "Rijen Maharjan",
+      "email": "jo123@gmail.com",
+      "password": "f46372c0290e3cf171b05c251e56262aa07b5cd8d7f4a94039c1195627118cfb",
+      "interests": [],
+      "createdAt": "2026-04-27T07:31:23.037Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "6789",
+      "name": "Rijen Maharjan",
+      "email": "rjn@123gmail.com",
+      "password": "04ac5fdab095437d6e6055695edff448f23e41aa1c5b1e1bfc3572a9cf409ace",
+      "interests": [],
+      "createdAt": "2026-04-27T15:20:12.017Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "f73f",
+      "name": "Rijen Maharjan",
+      "email": "eee@123gmail.com",
+      "password": "855570266dc3c61cad22ba83f51355d133f2a559835a63bcecfa975376c03e32",
+      "interests": [],
+      "createdAt": "2026-04-28T06:43:33.407Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "0b3a",
+      "name": "Rijen Maharjan",
+      "email": "rr@gmail.com",
+      "password": "3a93209570d8d70a5777482f7092acc1f0cd6223d206bb86f981b886ac0d7b41",
+      "interests": [],
+      "createdAt": "2026-04-28T07:23:06.091Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "9a6b",
+      "name": "Rijen Maharjan",
+      "email": "rrii@gmail.com",
+      "password": "3a93209570d8d70a5777482f7092acc1f0cd6223d206bb86f981b886ac0d7b41",
+      "interests": [],
+      "createdAt": "2026-04-28T07:34:39.174Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "46b8",
+      "name": "Rijen Maharjan",
+      "email": "ee@gmail.com",
+      "password": "3a93209570d8d70a5777482f7092acc1f0cd6223d206bb86f981b886ac0d7b41",
+      "interests": [],
+      "createdAt": "2026-04-28T07:43:16.938Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
     }
   ],
   "pins": [
     {
-      "id": "2253",
-      "authorId": "a60b",
-      "authorName": "rijne",
+      "id": "79b0",
+      "authorId": "46be",
+      "authorName": "Rijen Maharjan",
       "imageUrls": [
-        "http://localhost:4001/images/1756574451654-download (1).jpg",
-        "http://localhost:4001/images/1756574451657-download (2).jpg"
+        "http://localhost:4001/images/1777277483868-citship.jpg"
       ],
-      "title": "Lana del ray",
-      "description": "Algerian Singer",
-      "interest": "Music",
-      "createdAt": "2025-08-30T17:20:51.663Z",
-      "comments": [
-        {
-          "authorId": "bd34",
-          "authorName": "ri",
-          "text": "zdbihdvf",
-          "id": 1756696199368,
-          "createdAt": "2025-09-01T03:09:59.368Z"
-        }
-      ],
-      "likes": 2,
-      "likedBy": [
-        "2ee4",
-        "bd34"
-      ]
-    },
-    {
-      "id": "d7a4",
-      "authorId": "a60b",
-      "authorName": "rijne",
-      "imageUrls": [
-        "http://localhost:4001/images/1756574494231-download (2).jpg"
-      ],
-      "title": "Lana collages",
-      "description": "Musice teste like pepsi cola",
-      "interest": "Music",
-      "createdAt": "2025-08-30T17:21:34.237Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "1829",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659541005-pic.png"
-      ],
-      "title": "image",
-      "description": "dsfs",
-      "interest": "Photography",
-      "createdAt": "2025-08-31T16:59:01.041Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "cd8f",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659562477-chutiya.png"
-      ],
-      "title": "guys",
-      "description": "dcsdc",
-      "interest": "Photography",
-      "createdAt": "2025-08-31T16:59:22.500Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "41f1",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659594774-Cristiano Ronaldo_upscayl_2x_upscayl-standard-4x.png"
-      ],
-      "title": "ronaldo cr7",
-      "description": "cascscacsxzcascswd",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T16:59:54.782Z",
-      "comments": [],
-      "likes": 1,
-      "likedBy": [
-        "62c2"
-      ]
-    },
-    {
-      "id": "eea9",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659612327-wallpaper.png"
-      ],
-      "title": "goat",
-      "description": "ascac",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:00:12.334Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "39a4",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659649025-Ronaldo ð¶_ð«ï¸ð¥.jpeg"
-      ],
-      "title": "cr7 man united 2008",
-      "description": "ascscasdc",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:00:49.028Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "a2fa",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659678986-download.jpg"
-      ],
-      "title": "The most beautiful girl",
-      "description": "saccccsac",
-      "interest": "Music",
-      "createdAt": "2025-08-31T17:01:18.990Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "768c",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659702235-lana del rey wallpaper.jpg"
-      ],
-      "title": "lana collages",
-      "description": "adasda",
-      "interest": "Music",
-      "createdAt": "2025-08-31T17:01:42.248Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "4890",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659741523-op wallpeper.png"
-      ],
-      "title": "One piece",
-      "description": "szcsczx ",
+      "title": "dsca sdc",
+      "description": "sc",
       "interest": "Art",
-      "createdAt": "2025-08-31T17:02:21.549Z",
+      "createdAt": "2026-04-27T08:11:23.874Z",
+      "comments": [],
+      "likes": 0,
+      "likedBy": []
+    },
+    {
+      "id": "4c92",
+      "authorName": "Admin",
+      "imageUrls": [
+        "http://localhost:4001/images/1777277943399-baucha.png"
+      ],
+      "title": "dfdv",
+      "description": "sdvc",
+      "interest": "Art",
+      "createdAt": "2026-04-27T08:19:03.410Z",
       "comments": [
         {
-          "authorId": "a824",
-          "authorName": "johnmmm",
-          "text": "ghjg",
-          "id": 1771842318802,
-          "createdAt": "2026-02-23T10:25:18.802Z"
+          "authorId": "3f07",
+          "authorName": "Rijen Maharjan",
+          "text": "sacasc",
+          "id": 1777553415697,
+          "createdAt": "2026-04-30T12:50:15.697Z"
+        },
+        {
+          "authorId": "3f07",
+          "authorName": "Rijen Maharjan",
+          "text": "yvyuv",
+          "id": 1777661086162,
+          "createdAt": "2026-05-01T18:44:46.162Z"
         }
       ],
       "likes": 1,
       "likedBy": [
-        "a824"
+        "3f07"
       ]
     },
     {
-      "id": "b7e0",
-      "authorId": "62c2",
-      "authorName": "ww",
+      "id": "69f9",
+      "authorId": "3f07",
+      "authorName": "Rijen Maharjan",
       "imageUrls": [
-        "http://localhost:4001/images/1756659932551-11.jpg"
+        "http://localhost:4001/images/1777553396123-karunamaya.jpg"
       ],
-      "title": "unohana san",
-      "description": "ascas",
-      "interest": "Art",
-      "createdAt": "2025-08-31T17:05:32.555Z",
-      "comments": [],
-      "likes": 1,
-      "likedBy": [
-        "62c2"
-      ]
-    },
-    {
-      "id": "a733",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659946187-Anette Tjaerby.jpg"
-      ],
-      "title": "Ast",
-      "description": "scacsasc",
-      "interest": "Art",
-      "createdAt": "2025-08-31T17:05:46.190Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "a322",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659966764-download (3).jpg"
-      ],
-      "title": "wallpaper",
-      "description": "dwew",
-      "interest": "Photography",
-      "createdAt": "2025-08-31T17:06:06.767Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "7f82",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756659982875-download (4).jpg"
-      ],
-      "title": "beauty",
-      "description": "ewfefwefw",
-      "interest": "Photography",
-      "createdAt": "2025-08-31T17:06:22.878Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "a3a1",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660000892-download (5).jpg"
-      ],
-      "title": "911",
-      "description": "asacasc",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:06:40.896Z",
-      "comments": [
-        {
-          "authorId": "89ea",
-          "authorName": "johann",
-          "text": "dsnfvbkhdfgv",
-          "id": 1757082820108,
-          "createdAt": "2025-09-05T14:33:40.108Z"
-        }
-      ],
-      "likes": 1,
-      "likedBy": [
-        "89ea"
-      ]
-    },
-    {
-      "id": "c083",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660021900-Porsche 911.jpg"
-      ],
-      "title": "po9111",
-      "description": "dvdczx zxc",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:07:01.905Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "4baa",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660041990-download (6).jpg"
-      ],
-      "title": "music for heart",
-      "description": "sdcscas",
-      "interest": "Music",
-      "createdAt": "2025-08-31T17:07:22.002Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "1bbd",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660053454-download (7).jpg"
-      ],
-      "title": "asxas",
-      "description": "sxa",
-      "interest": "Music",
-      "createdAt": "2025-08-31T17:07:33.466Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "799f",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660073230-download (9).jpg"
-      ],
-      "title": "arts",
-      "description": "sascsac",
-      "interest": "Art",
-      "createdAt": "2025-08-31T17:07:53.235Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "1df8",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660087358-Elegant Mobile Wallpaper â Perfect Aesthetic for Your Smartphone!.jpg"
-      ],
-      "title": "Football is love",
-      "description": "asscad",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:08:07.362Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "4190",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660103752-Football is Life.jpg"
-      ],
-      "title": "Soccer",
-      "description": "asdcadad",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:08:23.763Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "3a10",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660119016-microgriplogo.png"
-      ],
-      "title": "logo",
-      "description": "casc",
-      "interest": "Art",
-      "createdAt": "2025-08-31T17:08:39.019Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "59c5",
-      "authorId": "62c2",
-      "authorName": "ww",
-      "imageUrls": [
-        "http://localhost:4001/images/1756660136761-this is an image I editted for you to use as your wallpaper! hope you like it and if you do please leave a comment saying _loved it_ so I can keep with the good job_ also follow for more and save th.jpg"
-      ],
-      "title": "freekick",
-      "description": "scas",
-      "interest": "Sports",
-      "createdAt": "2025-08-31T17:08:56.774Z",
-      "comments": [],
-      "likes": 0,
-      "likedBy": []
-    },
-    {
-      "id": "035e",
-      "authorId": "bd34",
-      "authorName": "ri",
-      "imageUrls": [
-        "http://localhost:4001/images/1756694516247-boudha.jpg"
-      ],
-      "title": "baudha",
-      "description": "sgvas",
-      "interest": "Art",
-      "createdAt": "2025-09-01T02:41:56.268Z",
-      "comments": [
-        {
-          "authorId": "87c4",
-          "authorName": "john",
-          "text": "dc hk sd",
-          "id": 1756694534957,
-          "createdAt": "2025-09-01T02:42:14.957Z"
-        }
-      ],
-      "likes": 1,
-      "likedBy": [
-        "87c4"
-      ]
-    },
-    {
-      "id": "01ad",
-      "authorId": "b67d",
-      "authorName": "mee",
-      "imageUrls": [
-        "http://localhost:4001/images/1760096676020-bijaya dashain.png"
-      ],
-      "title": "Bijaya Dashain 2082",
-      "description": "dxcaxa",
+      "title": "karunamaya",
+      "description": "chariot of the rato machindranath",
       "interest": "Festivals",
-      "createdAt": "2025-10-10T11:44:36.029Z",
+      "createdAt": "2026-04-30T12:49:56.134Z",
       "comments": [],
       "likes": 0,
       "likedBy": []
     },
     {
-      "id": "ada4",
-      "authorId": "a824",
-      "authorName": "johnmmm",
+      "id": "9fba",
+      "authorId": "3f07",
+      "authorName": "Rijen Maharjan",
       "imageUrls": [
-        "http://localhost:4001/images/1771842043790-thamuz.png"
+        "http://localhost:4001/images/1777553855365-images_upscayl_8x_upscayl-standard-4x.png"
       ],
-      "title": "thmuz",
-      "description": "gvhgvbuhuihbvhgvhv",
-      "interest": "Sports",
-      "createdAt": "2026-02-23T10:20:43.813Z",
+      "title": "asca",
+      "description": "adcasdsae",
+      "interest": "Festivals",
+      "createdAt": "2026-04-30T12:57:35.381Z",
+      "comments": [],
+      "likes": 0,
+      "likedBy": []
+    },
+    {
+      "id": "1a3b",
+      "authorId": "3f07",
+      "authorName": "Rijen Maharjan",
+      "imageUrls": [
+        "http://localhost:4001/images/1777553867764-blog-bb.jpg"
+      ],
+      "title": "saca",
+      "description": "cewe",
+      "interest": "Photography",
+      "createdAt": "2026-04-30T12:57:47.769Z",
       "comments": [],
       "likes": 0,
       "likedBy": []
@@ -726,10 +456,16 @@
           "senderId": "87c4",
           "text": "helkoo",
           "timestamp": "2025-09-01T03:13:30.120Z"
+        },
+        {
+          "id": 1777705116647,
+          "senderId": "87c4",
+          "text": "gvutycv",
+          "timestamp": "2026-05-02T06:58:36.647Z"
         }
       ],
       "lastRead": {
-        "87c4": "2025-09-01T03:13:30.137Z",
+        "87c4": "2026-05-02T06:59:21.831Z",
         "bd34": "2025-09-03T17:06:49.403Z"
       }
     },
@@ -762,6 +498,31 @@
       "lastRead": {
         "b67d": "2025-10-10T11:40:51.802Z",
         "12a6": "2025-10-10T11:40:50.952Z"
+      }
+    },
+    {
+      "id": "3f07_87c4",
+      "participants": [
+        "3f07",
+        "87c4"
+      ],
+      "messages": [
+        {
+          "id": 1777705138157,
+          "senderId": "3f07",
+          "text": "gvyt",
+          "timestamp": "2026-05-02T06:58:58.157Z"
+        },
+        {
+          "id": 1777705152364,
+          "senderId": "87c4",
+          "text": "hrllo",
+          "timestamp": "2026-05-02T06:59:12.364Z"
+        }
+      ],
+      "lastRead": {
+        "3f07": "2026-05-02T07:01:33.931Z",
+        "87c4": "2026-05-02T06:59:27.395Z"
       }
     }
   ],
