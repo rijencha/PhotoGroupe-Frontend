@@ -1,151 +1,281 @@
-import React, { useState } from 'react';
-import { HiOutlinePhotograph, HiOutlinePencilAlt, HiOutlineTag, HiX, HiOutlineCollection } from 'react-icons/hi';
-import { createPin } from '../../../services/pins';
-import { uploadImage } from '../../../services/upload';
+import React, { useState, useEffect, useRef } from 'react';
+import { HiOutlineX, HiOutlinePhotograph, HiOutlineCloudUpload } from 'react-icons/hi';
+import { createPins } from '../../../services/pinFeed';
+import { getAllCategories } from '../../../services/category';
+import { useNavigate } from 'react-router-dom';
 
-const CreatePin = ({ onPinCreated, categories }) => {
-    const [imageFiles, setImageFiles] = useState([]);
-    const [imagePreviews, setImagePreviews] = useState([]);
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [interest, setInterest] = useState('');
-    const [error, setError] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
+const CreatePin = ({ onPinCreated, onClose }) => {
+  const navigate = useNavigate();
+  const fileRef  = useRef(null);
 
-    const handleFileChange = (e) => {
-        const files = Array.from(e.target.files);
-        setImageFiles(prev => [...prev, ...files]);
-        const newPreviews = files.map(file => URL.createObjectURL(file));
-        setImagePreviews(prev => [...prev, ...newPreviews]);
-    };
+  const [image, setImage]             = useState(null);
+  const [preview, setPreview]         = useState(null);
+  const [title, setTitle]             = useState('');
+  const [description, setDescription] = useState('');
+  const [tags, setTags]               = useState('');
+  const [categoryId, setCategoryId]   = useState('');
+  const [categories, setCategories]   = useState([]);
+  const [catLoading, setCatLoading]   = useState(true);
+  const [submitting, setSubmitting]   = useState(false);
+  const [uploadStep, setUploadStep]   = useState(''); // 'uploading' | 'saving' | ''
+  const [error, setError]             = useState('');
 
-    const removeImage = (index) => {
-        setImageFiles(prev => prev.filter((_, i) => i !== index));
-        setImagePreviews(prev => prev.filter((_, i) => i !== index));
-    };
+  useEffect(() => {
+    getAllCategories()
+      .then(setCategories)
+      .catch(console.error)
+      .finally(() => setCatLoading(false));
+  }, []);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (imageFiles.length === 0) {
-            setError('Please select at least one image.');
-            return;
-        }
-        if (!interest) {
-            setError('Please select a category.');
-            return;
-        }
-        setError('');
-        setIsSubmitting(true);
+  const handleImageChange = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
+  };
 
-        const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
-        if (!currentUser) {
-            setError('You must be logged in to create a pin.');
-            setIsSubmitting(false);
-            return;
-        }
+  const clearImage = (e) => {
+    e.stopPropagation();
+    setImage(null);
+    setPreview(null);
+    if (fileRef.current) fileRef.current.value = '';
+  };
 
-        try {
-            const uploadPromises = imageFiles.map(file => uploadImage(file));
-            const imageUrls = await Promise.all(uploadPromises);
+  const handleDrop = (e) => {
+    e.preventDefault();
+    handleImageChange(e.dataTransfer.files[0]);
+  };
 
-            const newPin = await createPin({
-                authorId: currentUser.id,
-                authorName: currentUser.name,
-                imageUrls,
-                title,
-                description,
-                interest,
-            });
+  const tagList = tags.split(',').map((t) => t.trim()).filter(Boolean);
+  const canSubmit = image && title.trim() && categoryId;
 
-            setImageFiles([]);
-            setImagePreviews([]);
-            setTitle('');
-            setDescription('');
-            setInterest('');
-            onPinCreated(newPin);
+  const handleSubmit = async () => {
+    if (!image)        return setError('Please select an image.');
+    if (!title.trim()) return setError('Title is required.');
+    if (!categoryId)   return setError('Please select a category.');
 
-        } catch (err) {
-            setError(err.message || 'An error occurred during pin creation.');
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
+    setError('');
+    setSubmitting(true);
+    setUploadStep('uploading'); // Step 1: uploading to Cloudinary
 
-    return (
-        <div className="bg-white p-6 rounded-xl shadow-md mb-8 max-w-lg mx-auto">
-            <h2 className="text-xl font-bold text-slate-700 mb-4">Create a New Pin</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Image Upload Section */}
-                <div>
-                    <label className="block text-sm font-medium text-slate-700">Images</label>
-                    <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
-                        <div className="space-y-1 text-center">
-                            <HiOutlinePhotograph className="mx-auto h-12 w-12 text-gray-400" />
-                            <div className="flex text-sm text-gray-600">
-                                <label htmlFor="file-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-sky-600 hover:text-sky-500">
-                                    <span>Upload files</span>
-                                    <input id="file-upload" name="file-upload" type="file" className="sr-only" multiple onChange={handleFileChange} accept="image/*" />
-                                </label>
-                                <p className="pl-1">or drag and drop</p>
-                            </div>
-                        </div>
-                    </div>
+    try {
+      const selectedCat = categories.find((c) => String(c.id) === String(categoryId));
+
+      // Simulate step transition — real delay comes from Cloudinary
+      setTimeout(() => setUploadStep('saving'), 1800);
+
+      const pin = await createPins({
+        image,
+        title:        title.trim(),
+        description:  description.trim(),
+        tags:         tags.trim(),
+        categoryId,
+        categorySlug: selectedCat?.slug,
+        categoryName: selectedCat?.name,
+      });
+
+      if (onPinCreated) onPinCreated(pin);
+      else navigate(`/pin/${pin.id}`);
+    } catch (err) {
+      setError(err.message || 'Failed to create pin.');
+      setUploadStep('');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // ── Input field shared class ─────────────────────────────────────────────
+  const inputCls = `
+    w-full px-4 py-3 text-sm bg-white border border-slate-500
+    rounded-xl focus:outline-none focus:border-slate-400
+    focus:ring-2 focus:ring-slate-100 transition placeholder-slate-300
+  `;
+
+  const labelCls = `
+    block text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2
+  `;
+
+  return (
+    <div className="w-full">
+      <div className="flex overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-sm min-h-[580px]">
+
+        {/* ── Left: drop zone — NO outer padding, fills edge to edge ── */}
+        <div
+          onClick={() => !preview && fileRef.current?.click()}
+          onDrop={handleDrop}
+          onDragOver={(e) => e.preventDefault()}
+          className="relative w-[380px] flex-shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-slate-100 transition-colors select-none"
+        >
+          {preview ? (
+            <div className="absolute inset-0 w-full h-full relative">
+              <img
+                src={preview}
+                alt="Preview"
+                className="w-full h-full object-contain p-4"
+              />
+              <button
+                type="button"
+                onClick={clearImage}
+                className="absolute top-3 right-2 z-10 w-8 h-8 flex items-center justify-center transition cursor-pointer border border-slate-300 rounded-full bg-white"
+              >
+                <HiOutlineX className="w-5 h-5 text-dark hover:text-sky-800 " />
+              </button>
+
+              {/* Upload progress overlay */}
+              {submitting && (
+                <div className="absolute inset-0 bg-white/80 flex flex-col items-center justify-center gap-3 z-20">
+                  <div className="w-10 h-10 rounded-full border-2 border-slate-200 border-t-slate-700 animate-spin" />
+                  <p className="text-xs font-medium text-slate-600">
+                    {uploadStep === 'uploading' ? 'Uploading image…' : 'Saving pin…'}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {uploadStep === 'uploading' ? 'This may take a moment' : 'Almost done'}
+                  </p>
                 </div>
-
-                {imagePreviews.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2">
-                        {imagePreviews.map((preview, index) => (
-                            <div key={index} className="relative">
-                                <img src={preview} alt={`preview ${index}`} className="w-full h-24 object-cover rounded-md" />
-                                <button type="button" onClick={() => removeImage(index)} className="absolute top-1 right-1 bg-black bg-opacity-50 text-white rounded-full p-0.5">
-                                    <HiX className="h-4 w-4" />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                {/* Title Input */}
-                <div>
-                    <label htmlFor="title" className="block text-sm font-medium text-slate-700">Title</label>
-                    <div className="mt-1 relative rounded-md shadow-sm">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><HiOutlineTag className="h-5 w-5 text-gray-400" /></div>
-                        <input type="text" id="title" required value={title} onChange={(e) => setTitle(e.target.value)} className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500" placeholder="My Awesome Photo" />
-                    </div>
-                </div>
-
-                {/* Category Dropdown */}
-                <div>
-                    <label htmlFor="interest" className="block text-sm font-medium text-slate-700">Category</label>
-                    <div className="mt-1 relative rounded-md shadow-sm">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><HiOutlineCollection className="h-5 w-5 text-gray-400" /></div>
-                        <select id="interest" required value={interest} onChange={(e) => setInterest(e.target.value)} className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500">
-                            <option value="" disabled>Select a category</option>
-                            {categories.map(cat => (
-                                <option key={cat.id} value={cat.title}>{cat.title}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
-                {/* Description Textarea */}
-                <div>
-                    <label htmlFor="description" className="block text-sm font-medium text-slate-700">Description</label>
-                    <div className="mt-1 relative rounded-md shadow-sm">
-                        <div className="absolute inset-y-0 left-0 pl-3 pt-3 flex items-start pointer-events-none"><HiOutlinePencilAlt className="h-5 w-5 text-gray-400" /></div>
-                        <textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows="3" className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md" placeholder="A short description..."></textarea>
-                    </div>
-                </div>
-
-                {error && <p className="text-sm text-red-600 text-center">{error}</p>}
-                <div>
-                    <button type="submit" disabled={isSubmitting} className="w-full flex justify-center py-2 px-4 border border-transparent rounded-full shadow-sm text-md font-medium text-white bg-sky-500 hover:bg-sky-600 disabled:bg-slate-400">
-                        {isSubmitting ? 'Posting...' : 'Create Pin'}
-                    </button>
-                </div>
-            </form>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 px-8 text-center ">
+              <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-sm">
+                <HiOutlineCloudUpload className="w-7 h-7 text-slate-400" />
+              </div>
+              <p className="text-sm font-medium text-slate-600">Drop your photo here</p>
+              <p className="text-xs text-slate-400 leading-relaxed">or click to browse<br />JPG · PNG · WEBP</p>
+            </div>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handleImageChange(e.target.files[0])}
+          />
         </div>
-    );
+
+        {/* ── Right: form fields ── */}
+        <div className="flex-1 min-w-0 flex flex-col px-8 py-7 overflow-y-auto">
+
+          {/* Header */}
+          <div className="flex items-center justify-between mb-7">
+            <p className="text-lg font-semibold text-slate-800">New pin</p>
+            <p className="text-xs text-slate-400 flex items-center gap-1.5">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-400 flex-shrink-0" />
+              required fields
+            </p>
+          </div>
+
+          {/* Title */}
+          <div className="mb-5">
+            <label className={labelCls}>
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-400 mr-1.5 align-middle" />
+              Title
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Give your pin a title"
+              className={inputCls}
+            />
+          </div>
+
+          {/* Category */}
+          <div className="mb-5">
+            <label className={labelCls}>
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-400 mr-1.5 align-middle" />
+              Category
+            </label>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              disabled={catLoading}
+              className={`${inputCls} appearance-none cursor-pointer disabled:text-slate-300`}
+            >
+              <option value="">{catLoading ? 'Loading categories…' : 'Select a category'}</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Description */}
+          <div className="mb-5">
+            <label className={labelCls}>Description</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Tell everyone what your pin is about…"
+              rows={3}
+              className={`${inputCls} resize-none leading-relaxed`}
+            />
+          </div>
+
+          {/* Tags */}
+          <div className="mb-5">
+            <label className={labelCls}>
+              Tags
+              <span className="normal-case tracking-normal font-normal ml-1.5 text-slate-300">
+                · comma separated
+              </span>
+            </label>
+            <input
+              type="text"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="nature, sunset, travel"
+              className={inputCls}
+            />
+            {tagList.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {tagList.map((tag) => (
+                  <span
+                    key={tag}
+                    className="text-xs text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Error */}
+          {error && (
+            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-100 rounded-xl">
+              <p className="text-xs text-red-500">{error}</p>
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="flex items-center justify-end mt-auto pt-5 border-t border-slate-500 gap-3">
+            <button
+              type="button"
+              onClick={onClose ?? (() => navigate(-1))}
+              className="text-sm text-slate-800 hover:text-red-700 transition px-1"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting || !canSubmit}
+              className="h-10 px-6 rounded-xl bg-sky-500 text-white text-sm font-medium hover:bg-sky-700 disabled:opacity-25 disabled:cursor-not-allowed transition flex items-center gap-2"
+            >
+              {submitting ? (
+                <>
+                  <span className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  {uploadStep === 'uploading' ? 'Uploading…' : 'Saving…'}
+                </>
+              ) : (
+                'Publish pin'
+              )}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default CreatePin;

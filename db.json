@@ -305,6 +305,126 @@
       "friendRequestsSent": [],
       "friendRequestsReceived": [],
       "notifications": []
+    },
+    {
+      "id": "daf8",
+      "name": "Rijen Maharjan",
+      "email": "photo@gmail.com",
+      "username": "rijen_mhrzn",
+      "password": "15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-11T10:28:42.775Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "9a5f",
+      "name": "Employee User",
+      "email": "pghoto@gmail.com",
+      "username": "rijen_mhrzn",
+      "password": "e17be8e9e8fa5d46c94a7e6a4d3dcedbb747488a14df1c204db792e7ad1312dc",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-11T10:35:57.569Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "f063",
+      "name": "Rijen Maharjan",
+      "email": "photo353@gmail.com",
+      "username": "phoyott",
+      "password": "8a3e6d9eb0757bde757fe7eafa4b5d767687e129cc306ebd684513ac0b47e5a0",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-11T10:46:25.907Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "95ae",
+      "name": "Design Printed",
+      "email": "foto@gmail.com",
+      "username": "rijen_mhrzn",
+      "password": "93119bba0c3a0dcc558007d0908572c9873e9beb6f1fc297334bec7c27849eb3",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-11T11:31:58.117Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "be24",
+      "name": "Employee User",
+      "email": "fotographer@gmail.com",
+      "username": "uu_0992",
+      "password": "94108e649071c8cf54ae26ad90f2561b45892bf1e69dab40c3e95bbedec7149d",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-11T11:32:43.656Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "cb62",
+      "name": "rock",
+      "email": "tok@gmail.com",
+      "username": "rijen_mhrzn",
+      "password": "027b99d91d7b30c5f9e3a03cd20bd66439ed7f7b3f277b0e6f4f35576361b9b5",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-11T18:30:33.232Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "315b",
+      "name": "Design Printed",
+      "email": "WEWFW@gamil.com",
+      "username": "rijen353",
+      "password": "9e4271ec590f5f151a60b077ada62deacd6ec57a08f272f04195bde142c37b62",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-12T07:38:19.273Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
+    },
+    {
+      "id": "dad9",
+      "name": "rock",
+      "email": "as@gmail.com",
+      "username": "rijen_mhrzn",
+      "password": "4ce1f8b5e25e7dc0d5c67746d2d872b04e7c07997d65870d4dcfe2d47590d2b9",
+      "role": "PHOTOGRAPHER",
+      "verified": false,
+      "interests": [],
+      "createdAt": "2026-05-12T11:40:33.211Z",
+      "friends": [],
+      "friendRequestsSent": [],
+      "friendRequestsReceived": [],
+      "notifications": []
     }
   ],
   "pins": [
@@ -326,6 +446,7 @@
     {
       "id": "4c92",
       "authorName": "Admin",
+      "role": "PHOTOGRAPHER",
       "imageUrls": [
         "http://localhost:4001/images/1777277943399-baucha.png"
       ],
@@ -395,6 +516,37 @@
       "description": "cewe",
       "interest": "Photography",
       "createdAt": "2026-04-30T12:57:47.769Z",
+      "comments": [],
+      "likes": 0,
+      "likedBy": []
+    },
+    {
+      "id": "5de0",
+      "authorId": 1,
+      "imageUrls": [
+        "http://localhost:4001/images/1779176303064-logo_upscayl_3x_upscayl-standard-4x.png"
+      ],
+      "title": "dsvsdv",
+      "description": "scs dawer wrfwer",
+      "interest": "Arts",
+      "createdAt": "2026-05-19T07:38:23.094Z",
+      "comments": [],
+      "likes": 1,
+      "likedBy": [
+        1
+      ]
+    },
+    {
+      "id": "a800",
+      "authorId": 10,
+      "authorName": "rijenmmka",
+      "imageUrls": [
+        "http://localhost:4001/images/1779595646444-Cristiano Ronaldo.jpeg"
+      ],
+      "title": "Cristinao ROnaldo, suii",
+      "description": "cascd",
+      "interest": "Arts",
+      "createdAt": "2026-05-24T04:07:26.460Z",
       "comments": [],
       "likes": 0,
       "likedBy": []
@@ -521,36 +673,48 @@
         }
       ],
       "lastRead": {
-        "3f07": "2026-05-02T07:01:33.931Z",
+        "3f07": "2026-05-11T11:21:24.182Z",
         "87c4": "2026-05-02T06:59:27.395Z"
       }
+    },
+    {
+      "id": "10_15",
+      "participants": [
+        15,
+        "10"
+      ],
+      "messages": [],
+      "lastRead": {}
+    },
+    {
+      "id": "10_15",
+      "participants": [
+        15,
+        "10"
+      ],
+      "messages": [],
+      "lastRead": {}
+    },
+    {
+      "id": "10_15",
+      "participants": [
+        15,
+        "10"
+      ],
+      "messages": [],
+      "lastRead": {}
     }
   ],
   "categories": [
     {
-      "id": "a984",
-      "title": "Music",
-      "imageUrl": "http://localhost:4001/images/1756663306915-music.jpg"
+      "id": "3bf4",
+      "title": "Arts",
+      "imageUrl": "http://localhost:4001/images/1778426094766-3.jpg"
     },
     {
-      "id": "345d",
+      "id": "39b3",
       "title": "Sports",
-      "imageUrl": "http://localhost:4001/images/1756663321252-sports.jpg"
-    },
-    {
-      "id": "bf68",
-      "title": "Photography",
-      "imageUrl": "http://localhost:4001/images/1756663342157-Photography.jpg"
-    },
-    {
-      "id": "4fdf",
-      "title": "Art",
-      "imageUrl": "http://localhost:4001/images/1756663362934-arts.jpg"
-    },
-    {
-      "id": "7b36",
-      "title": "Festivals",
-      "imageUrl": "http://localhost:4001/images/1760096631140-bijaya dashain.png"
+      "imageUrl": "http://localhost:4001/images/1778426138089-sports.jpg"
     }
   ]
 }

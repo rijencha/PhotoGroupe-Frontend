@@ -1,118 +1,442 @@
-import React, { useState, useEffect } from 'react';
-import { HiOutlineHeart, HiHeart, HiPencil, HiCheck } from 'react-icons/hi';
-import { toggleLikeOnPin, addCommentToPin, updateCommentOnPin } from '../../../services/pins';
+import React, { useState, useEffect, useRef } from 'react';
+import { HiCheck, HiDotsHorizontal, HiHeart, HiOutlineHeart, HiOutlinePaperAirplane, HiReply } from 'react-icons/hi';
 
-const PinActions = ({ pin }) => {
-    const [currentUser, setCurrentUser] = useState(null);
-    const [likes, setLikes] = useState(pin.likes);
-    const [comments, setComments] = useState(pin.comments || []);
-    const [hasLiked, setHasLiked] = useState(false);
-    const [commentText, setCommentText] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
+import {
+  addCommentToPin,
+  deleteCommentOnPin,
+  getCommentsByPinId,
+  toggleCommentLike,
+  replyToComment,
+  updateCommentOnPin
+} from '../../../services/pinFeed';
 
-    // State for editing comments
-    const [editingCommentId, setEditingCommentId] = useState(null);
-    const [editingText, setEditingText] = useState('');
+const formatDate = (iso) =>
+  new Date(iso).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
 
-    useEffect(() => {
-        const user = JSON.parse(localStorage.getItem('CURRENT_USER'));
-        if (user) {
-            setCurrentUser(user);
-            // Check if the current user has liked this pin
-            setHasLiked(pin.likedBy?.includes(user.id) || false);
-        }
-    }, [pin.likedBy]);
+// ── CommentNode lives OUTSIDE PinActions to avoid stale closures ──────────────
+const CommentNode = ({
+  comment, depth,
+  currentUser, editingCommentId, editingText,
+  setEditingText, setEditingCommentId,
+  openMenuId, setOpenMenuId,
+  commentLikes, replyingToId, setReplyingToId,
+  replyText, setReplyText, replySubmitting,
+  menuRef, onUpdate, onDelete, onLike, onReply,
+}) => {
+  const likeState = commentLikes[comment.id] ?? {
+    liked: comment.likedByCurrentUser ?? false,
+    count: comment.likeCount ?? 0,
+  };
+  const isOwner = currentUser && Number(currentUser.id) === comment.authorId;
 
-    const handleLike = async () => {
-        if (!currentUser) return; // Must be logged in
-        try {
-            const updatedPin = await toggleLikeOnPin(pin.id, currentUser.id);
-            setLikes(updatedPin.likes);
-            setHasLiked(updatedPin.likedBy.includes(currentUser.id));
-        } catch (error) {
-            console.error("Failed to update like:", error);
-        }
-    };
+  return (
+    <div className={depth > 0 ? 'ml-8 mt-1 border-l-2 border-slate-100 pl-3' : ''}>
+      <div className="group py-2">
+        <div className="flex items-start gap-2">
 
-    const handleCommentSubmit = async (e) => {
-        e.preventDefault();
-        if (!commentText.trim() || !currentUser) return;
-        setIsSubmitting(true);
-        try {
-            const updatedPin = await addCommentToPin(pin.id, comments, {
-                authorId: currentUser.id, // Add authorId to the comment
-                authorName: currentUser.name,
-                text: commentText,
-            });
-            setComments(updatedPin.comments);
-            setCommentText('');
-        } catch (error) {
-            console.error("Failed to add comment:", error);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-    
-    const handleEditComment = (comment) => {
-        setEditingCommentId(comment.id);
-        setEditingText(comment.text);
-    };
+          {/* Avatar */}
+          <div className="flex-shrink-0">
+            {comment.authorProfilePicture ? (
+              <img
+                src={comment.authorProfilePicture}
+                alt={comment.authorUsername}
+                className={`rounded-full object-cover ${depth > 0 ? 'w-6 h-6' : 'w-8 h-8'}`}
+              />
+            ) : (
+              <div className={`rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-semibold ${depth > 0 ? 'w-6 h-6 text-[10px]' : 'w-8 h-8 text-xs'}`}>
+                {comment.authorUsername?.[0]?.toUpperCase() ?? '?'}
+              </div>
+            )}
+          </div>
 
-    const handleUpdateComment = async (commentId) => {
-        if (!editingText.trim()) return;
-        try {
-            const updatedPin = await updateCommentOnPin(pin.id, commentId, editingText);
-            setComments(updatedPin.comments);
-            setEditingCommentId(null);
-            setEditingText('');
-        } catch (error) {
-            console.error("Failed to update comment:", error);
-        }
-    };
-
-
-    return (
-        <div className="mt-8 border-t pt-4">
-            <div className="flex items-center justify-between py-2">
-                <button onClick={handleLike} className={`flex items-center gap-2 ${hasLiked ? 'text-red-500' : 'text-slate-600 hover:text-red-500'}`}>
-                    {hasLiked ? <HiHeart className="h-6 w-6" /> : <HiOutlineHeart className="h-6 w-6" />}
-                    <span className="text-md font-medium">{likes} Likes</span>
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            {editingCommentId === comment.id ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={editingText}
+                  onChange={(e) => setEditingText(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && onUpdate(comment.id)}
+                  className="w-full text-sm px-2 py-1 border border-gray-300 rounded-md focus:outline-none focus:border-sky-300"
+                  autoFocus
+                />
+                <button onClick={() => onUpdate(comment.id)} className="text-green-600 hover:text-green-700 flex-shrink-0">
+                  <HiCheck className="h-4 w-4" />
                 </button>
-            </div>
-            <h2 className="font-bold text-lg mt-4">Comments ({comments.length})</h2>
-            <div className="space-y-3 mt-3 max-h-60 overflow-y-auto pr-2">
-                {comments.map(comment => (
-                    <div key={comment.id} className="text-sm group">
-                        <div className="flex justify-between items-start">
-                           {editingCommentId === comment.id ? (
-                                <div className="flex-grow flex gap-2">
-                                    <input type="text" value={editingText} onChange={(e) => setEditingText(e.target.value)} className="w-full text-sm px-2 py-1 border border-gray-300 rounded-md"/>
-                                    <button onClick={() => handleUpdateComment(comment.id)} className="text-green-600 hover:text-green-700"><HiCheck className="h-5 w-5"/></button>
-                                </div>
-                           ) : (
-                                <p>
-                                    <span className="font-semibold text-slate-800">{comment.authorName}</span>
-                                    <span className="text-slate-600 ml-2">{comment.text}</span>
-                                </p>
-                           )}
-
-                            {currentUser && currentUser.id === comment.authorId && editingCommentId !== comment.id && (
-                                <button onClick={() => handleEditComment(comment)} className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-slate-700">
-                                    <HiPencil className="h-4 w-4" />
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                ))}
-            </div>
-            <form onSubmit={handleCommentSubmit} className="mt-4 flex gap-2">
-                <input type="text" value={commentText} onChange={(e) => setCommentText(e.target.value)} placeholder="Add a comment..." className="block w-full text-sm px-4 py-2 border border-gray-300 rounded-full focus:outline-none"/>
-                <button type="submit" disabled={isSubmitting || !commentText.trim()} className="bg-sky-500 text-white px-4 py-2 rounded-full font-semibold hover:bg-sky-600 text-sm disabled:bg-slate-400">
-                    Post
+                <button onClick={() => setEditingCommentId(null)} className="text-slate-400 hover:text-slate-600 text-xs flex-shrink-0 self-center">
+                  Cancel
                 </button>
-            </form>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-baseline gap-2">
+                  <span className={`font-semibold text-slate-800 ${depth > 0 ? 'text-xs' : 'text-sm'}`}>
+                    {comment.authorUsername}
+                  </span>
+                  <span className="text-xs text-slate-400">{formatDate(comment.createdAt)}</span>
+                  {comment.edited && (
+                    <span className="text-xs text-slate-400 italic">edited</span>
+                  )}
+                </div>
+                <p className={`text-slate-600 mt-0.5 ${depth > 0 ? 'text-xs' : 'text-sm'}`}>
+                  {comment.text}
+                </p>
+
+                {/* Like + Reply */}
+                <div className="flex items-center gap-3 mt-1.5">
+                  <button
+                    onClick={() => onLike(comment.id)}
+                    className={`flex items-center gap-1 text-xs transition-colors ${
+                      likeState.liked ? 'text-red-500' : 'text-slate-400 hover:text-red-400'
+                    }`}
+                  >
+                    {likeState.liked
+                      ? <HiHeart className="w-3 h-3" />
+                      : <HiOutlineHeart className="w-3 h-3" />
+                    }
+                    <span>{likeState.count > 0 ? likeState.count : 'Like'}</span>
+                  </button>
+
+                  {/* Only top-level comments get Reply button */}
+                  {depth === 0 && (
+                    <button
+                      onClick={() => {
+                        setReplyingToId(replyingToId === comment.id ? null : comment.id);
+                        setReplyText('');
+                      }}
+                      className="flex items-center gap-1 text-xs text-slate-400 hover:text-sky-500 transition-colors"
+                    >
+                      <HiReply className="w-3 h-3" />
+                      <span>Reply</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Reply input */}
+                {replyingToId === comment.id && (
+                  <form onSubmit={(e) => onReply(e, comment.id)} className="flex gap-2 mt-2">
+                    <input
+                      type="text"
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && onReply(e, comment.id)}
+                      placeholder={`Reply to ${comment.authorUsername}…`}
+                      className="flex-1 text-xs px-3 py-1.5 border border-gray-200 rounded-full focus:outline-none focus:border-sky-300 bg-white"
+                      autoFocus
+                    />
+                    <button
+                      type="submit"
+                      disabled={replySubmitting || !replyText.trim()}
+                      className="text-xs bg-sky-500 text-white px-3 py-1.5 rounded-full hover:bg-sky-600 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors"
+                    >
+                      {replySubmitting ? '…' : 'Send'}
+                    </button>
+                  </form>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* ··· Menu */}
+          {editingCommentId !== comment.id && (
+            <div className="relative flex-shrink-0" ref={openMenuId === comment.id ? menuRef : null}>
+              <button
+                onClick={() => setOpenMenuId(openMenuId === comment.id ? null : comment.id)}
+                className="opacity-0 group-hover:opacity-100 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all"
+              >
+                <HiDotsHorizontal className="h-3.5 w-3.5" />
+              </button>
+
+              {openMenuId === comment.id && (
+                <div className="absolute right-0 top-6 z-10 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-32 text-sm">
+                  {isOwner ? (
+                    <>
+                      <button
+                        onClick={() => {
+                          setEditingCommentId(comment.id);
+                          setEditingText(comment.text);
+                          setOpenMenuId(null);
+                        }}
+                        className="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-50 transition-colors"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => onDelete(comment.id)}
+                        className="w-full text-left px-4 py-2 text-red-500 hover:bg-red-50 transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => { alert('Reported'); setOpenMenuId(null); }}
+                      className="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      Report
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-    );
+      </div>
+
+      {/* Replies from API — already nested by backend */}
+      {comment.replies?.filter(r => !r.deleted).map((reply) => (
+        <CommentNode
+          key={reply.id}
+          comment={reply}
+          depth={depth + 1}
+          currentUser={currentUser}
+          editingCommentId={editingCommentId}
+          editingText={editingText}
+          setEditingText={setEditingText}
+          setEditingCommentId={setEditingCommentId}
+          openMenuId={openMenuId}
+          setOpenMenuId={setOpenMenuId}
+          commentLikes={commentLikes}
+          replyingToId={replyingToId}
+          setReplyingToId={setReplyingToId}
+          replyText={replyText}
+          setReplyText={setReplyText}
+          replySubmitting={replySubmitting}
+          menuRef={menuRef}
+          onUpdate={onUpdate}
+          onDelete={onDelete}
+          onLike={onLike}
+          onReply={onReply}
+        />
+      ))}
+    </div>
+  );
+};
+
+// ── PinActions ────────────────────────────────────────────────────────────────
+const PinActions = ({ pin, commentsRef }) => {
+  const [currentUser, setCurrentUser]           = useState(null);
+  const [comments, setComments]                 = useState([]);
+  const [commentsLoading, setCommentsLoading]   = useState(true);
+  const [commentText, setCommentText]           = useState('');
+  const [isSubmitting, setIsSubmitting]         = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingText, setEditingText]           = useState('');
+  const [openMenuId, setOpenMenuId]             = useState(null);
+  const [commentLikes, setCommentLikes]         = useState({});
+  const [replyingToId, setReplyingToId]         = useState(null);
+  const [replyText, setReplyText]               = useState('');
+  const [replySubmitting, setReplySubmitting]   = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('CURRENT_USER'));
+    if (user) setCurrentUser(user);
+  }, []);
+
+  useEffect(() => {
+    const fetchComments = async () => {
+      setCommentsLoading(true);
+      try {
+        const data = await getCommentsByPinId(pin.id);
+        setComments(data);
+
+        // Seed like state from server for ALL comments + their replies
+        const likeMap = {};
+        const seedLikes = (list) => {
+          list.forEach((c) => {
+            likeMap[c.id] = {
+              liked: c.likedByCurrentUser ?? false,
+              count: c.likeCount ?? 0,
+            };
+            if (c.replies?.length) seedLikes(c.replies);
+          });
+        };
+        seedLikes(data);
+        setCommentLikes(likeMap);
+      } catch (err) {
+        console.error('Failed to load comments:', err);
+      } finally {
+        setCommentsLoading(false);
+      }
+    };
+    fetchComments();
+  }, [pin.id]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setOpenMenuId(null);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // ── Add comment ───────────────────────────────────────────────────────────
+  const handleCommentSubmit = async (e) => {
+    e?.preventDefault();
+    if (!commentText.trim() || !currentUser) return;
+    setIsSubmitting(true);
+    try {
+      const newComment = await addCommentToPin(pin.id, commentText.trim());
+      // Backend returns CommentResponse with replies:[] already
+      setComments((prev) => [...prev, { ...newComment, replies: newComment.replies ?? [] }]);
+      setCommentLikes((prev) => ({ ...prev, [newComment.id]: { liked: false, count: 0 } }));
+      setCommentText('');
+    } catch (err) {
+      console.error('Failed to add comment:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // ── Edit ──────────────────────────────────────────────────────────────────
+  const handleUpdateComment = async (commentId) => {
+    if (!editingText.trim()) return;
+    try {
+      const updated = await updateCommentOnPin(commentId, editingText);
+      // Update text in nested tree
+      const updateInTree = (list) =>
+        list.map((c) =>
+          c.id === commentId
+            ? { ...c, text: updated.text, edited: true }
+            : { ...c, replies: updateInTree(c.replies ?? []) }
+        );
+      setComments((prev) => updateInTree(prev));
+      setEditingCommentId(null);
+      setEditingText('');
+    } catch (err) {
+      console.error('Failed to update comment:', err);
+    }
+  };
+
+  // ── Delete ────────────────────────────────────────────────────────────────
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await deleteCommentOnPin(pin.id, commentId);
+      // Remove from nested tree
+      const removeFromTree = (list) =>
+        list
+          .filter((c) => c.id !== commentId)
+          .map((c) => ({ ...c, replies: removeFromTree(c.replies ?? []) }));
+      setComments((prev) => removeFromTree(prev));
+    } catch (err) {
+      console.error('Failed to delete comment:', err);
+    } finally {
+      setOpenMenuId(null);
+    }
+  };
+
+  // ── Like ──────────────────────────────────────────────────────────────────
+  const handleToggleCommentLike = async (commentId) => {
+    const prev = commentLikes[commentId] ?? { liked: false, count: 0 };
+    setCommentLikes((s) => ({
+      ...s,
+      [commentId]: { liked: !prev.liked, count: prev.liked ? prev.count - 1 : prev.count + 1 },
+    }));
+    try {
+      const data = await toggleCommentLike(commentId);
+      setCommentLikes((s) => ({
+        ...s,
+        [commentId]: {
+          liked: data?.liked ?? !prev.liked,
+          count: data?.likeCount ?? (prev.liked ? prev.count - 1 : prev.count + 1),
+        },
+      }));
+    } catch (err) {
+      setCommentLikes((s) => ({ ...s, [commentId]: prev }));
+      console.error('Failed to toggle like:', err);
+    }
+  };
+
+  // ── Reply ─────────────────────────────────────────────────────────────────
+  const handleReplySubmit = async (e, parentCommentId) => {
+    e.preventDefault();
+    if (!replyText.trim() || !currentUser) return;
+    setReplySubmitting(true);
+    try {
+      const newReply = await replyToComment(pin.id, parentCommentId, replyText.trim());
+      // Append reply into the correct parent's replies array in the tree
+      const addReplyInTree = (list) =>
+        list.map((c) =>
+          c.id === parentCommentId
+            ? { ...c, replies: [...(c.replies ?? []), { ...newReply, replies: [] }] }
+            : { ...c, replies: addReplyInTree(c.replies ?? []) }
+        );
+      setComments((prev) => addReplyInTree(prev));
+      setCommentLikes((s) => ({
+        ...s,
+        [newReply.id]: {
+          liked: newReply.likedByCurrentUser ?? false,
+          count: newReply.likeCount ?? 0,
+        },
+      }));
+      setReplyText('');
+      setReplyingToId(null);
+    } catch (err) {
+      console.error('Failed to post reply:', err);
+    } finally {
+      setReplySubmitting(false);
+    }
+  };
+
+  const sharedProps = {
+    currentUser, editingCommentId, editingText,
+    setEditingText, setEditingCommentId,
+    openMenuId, setOpenMenuId,
+    commentLikes, replyingToId, setReplyingToId,
+    replyText, setReplyText, replySubmitting,
+    menuRef,
+    onUpdate: handleUpdateComment,
+    onDelete: handleDeleteComment,
+    onLike:   handleToggleCommentLike,
+    onReply:  handleReplySubmit,
+  };
+
+  return (
+    <div ref={commentsRef} className="mt-8 border-t pt-4">
+      <h2 className="font-bold text-lg mt-4 mb-3">
+        Comments ({commentsLoading ? '…' : comments.length})
+      </h2>
+
+      <div className="flex flex-col max-h-96 border border-slate-300 rounded-md overflow-hidden bg-slate-50">
+        <div className="flex-1 overflow-y-auto scrollbar-hide p-3">
+
+          {commentsLoading && (
+            <p className="text-sm text-slate-400 py-4 text-center">Loading comments…</p>
+          )}
+          {!commentsLoading && comments.length === 0 && (
+            <p className="text-sm text-slate-400 py-4 text-center">No comments yet. Be the first!</p>
+          )}
+
+          {comments.filter(c => !c.deleted).map((comment) => (
+            <CommentNode key={comment.id} comment={comment} depth={0} {...sharedProps} />
+          ))}
+        </div>
+
+        {/* Pinned input */}
+        <div className="border-t border-slate-300 p-3 bg-slate-100 flex gap-2">
+          <input
+            type="text"
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleCommentSubmit(e)}
+            placeholder="Add a comment..."
+            className="flex-1 text-sm px-4 py-2 border border-slate-300 rounded-full focus:outline-none focus:border-sky-300 bg-white"
+          />
+          <button
+            onClick={handleCommentSubmit}
+            disabled={isSubmitting || !commentText.trim()}
+            className="text-sky-500 hover:text-sky-600 disabled:text-slate-300 transition-colors"
+          >
+            <HiOutlinePaperAirplane className="h-5 w-5 rotate-90" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default PinActions;

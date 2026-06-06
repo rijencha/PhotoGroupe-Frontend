@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { HiOutlinePhotograph } from 'react-icons/hi';
 import { FaTwitter, FaInstagram, FaFacebookF } from 'react-icons/fa';
+import logo from '../../assets/PhotoGroupe Logo.png'; // ← your logo image
 
 const Footer = () => {
     const socialLinks = [
@@ -15,7 +16,7 @@ const Footer = () => {
             <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-center mb-8">
                     <NavLink to="/" className="flex items-center gap-2 text-2xl font-bold text-white">
-                        <HiOutlinePhotograph className="h-8 w-8 text-sky-400" />
+                        <img src={logo} alt="PhotoGroupe" className="h-10 w-10 object-contain" />
                         <span>PhotoGroupe</span>
                     </NavLink>
                 </div>

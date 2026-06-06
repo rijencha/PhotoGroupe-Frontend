@@ -1,5 +1,13 @@
 const API_URL = 'http://localhost:4000/users';
 
+
+// ─── Helper ───────────────────────────────────────────────────────────────────
+
+const getAuthHeaders = () => ({
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${localStorage.getItem('token')}` // or wherever you store JWT
+});
+
 /**
  * A generic function to update a user's data.
  * @param {string} userId - The ID of the user to update.
@@ -7,8 +15,8 @@ const API_URL = 'http://localhost:4000/users';
  * @returns {Promise<object>} The updated user object.
  */
 export const updateUser = async (userId, data) => {
-    const response = await fetch(`${API_URL}/${userId}`, {
-        method: 'PATCH',
+    const response = await fetch(`${API_URL}/edit/${userId}`, {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
     });
@@ -97,18 +105,26 @@ export const removeFriend = async (currentUserId, friendId) => {
 
 // --- Existing Functions ---
 
-/**
- * Fetches a single user by their ID.
- * @param {string} userId - The ID of the user to fetch.
- * @returns {Promise<object>} The user object.
- */
+const normalizeUser = (user) => ({
+  ...user,
+  name: user.fullName ?? user.name ?? '',   // normalize fullName → name
+  friends: user.friends ?? [],
+  friendRequestsSent: user.friendRequestsSent ?? [],
+  friendRequestsReceived: user.friendRequestsReceived ?? [],
+  interests: user.interests ?? [],
+  notifications: user.notifications ?? [],
+});
+
 export const getUserById = async (userId) => {
-    const response = await fetch(`${API_URL}/${userId}`);
-    if (!response.ok) {
-        throw new Error('Failed to fetch user data.');
-    }
-    return await response.json();
+  const response = await fetch(`${BASE_API_URL}/${userId}`, {
+    method: 'GET',
+    headers: getAuthHeaders()
+  });
+  if (!response.ok) throw new Error('Failed to fetch user data.');
+  const data = await response.json();
+  return normalizeUser(data);
 };
+ 
 
 /**
  * Fetches all users from the database.

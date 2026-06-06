@@ -1,137 +1,264 @@
-import React, { useState, useEffect } from 'react';
-import CreatePin from '../../components/user/pins/CreatePin';
-import { getAllPins, deletePinById, deleteAllPins } from '../../services/pins';
-import { getAllCategories } from '../../services/categories'; // 1. Import the categories service
-import { NavLink } from 'react-router-dom';
-import { HiOutlineTrash } from 'react-icons/hi';
-import { BsTrash2 } from 'react-icons/bs';
-import { Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { deleteAllPins } from '../../services/pins';
+import { HiOutlinePhotograph, HiOutlineHeart, HiOutlineChat, HiOutlineBan, HiOutlineCheckCircle } from 'react-icons/hi';
+import { Trash2, Search } from 'lucide-react';
+import { unsuspendPin } from '../../services/admin';
+import SuspendPinModal from '../../components/admin/SuspendPinModel';
+import { deletePin, getAllPins } from '../../services/pinFeed';
+import PinViewModal from '../../components/admin/PinViewModal';
+import Pagination from '../../ui/Pagination';
 
-// AdminPin and AdminPinGrid components remain the same...
-const AdminPin = ({ pin, onDelete }) => {
-    const displayImage = pin.imageUrls?.[0] || '';
 
-    return (
-        <div className="relative group break-inside-avoid mb-4">
-            <img 
-                src={displayImage} 
-                alt={pin.title} 
-                className="w-full object-cover rounded-lg bg-gray-200"
-            />
-            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-lg flex flex-col justify-between p-3">
-                <div className="text-white">
-                    <h3 className="font-bold text-sm truncate">{pin.title}</h3>
-                    <p className="text-xs text-slate-300">by {pin.authorName}</p>
-                </div>
-                <button 
-                    onClick={() => onDelete(pin.id)}
-                    className="self-end bg-red-600 hover:bg-red-700 text-white p-2 rounded-full transition-colors"
-                    aria-label="Delete pin"
-                >
-                    <HiOutlineTrash className="h-5 w-5" />
-                </button>
-            </div>
+// ─── Stat Card ────────────────────────────────────────────────────────────────
+
+const StatCard = ({ icon: Icon, iconColor, label, value }) => (
+  <div className="bg-white rounded-xl p-4 flex-1 min-w-[120px] shadow-md">
+    <div className="flex items-center gap-2 mb-1">
+      <Icon className={`w-4 h-4 ${iconColor}`} />
+      <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase">{label}</p>
+    </div>
+    <p className="text-2xl font-semibold text-slate-800">
+      {typeof value === 'number' ? value.toLocaleString() : value}
+    </p>
+  </div>
+);
+
+// ─── Pin Row ──────────────────────────────────────────────────────────────────
+
+const PinRow = ({ pin, onSuspend, onUnsuspend, onDelete, onView }) => {
+  const thumb = pin.imageUrls?.[0] || pin.imageUrl || '';
+  const isSuspended = pin.suspended === true || pin.status === 'SUSPENDED';
+
+  return (
+    <div className="flex items-center gap-3 py-3 border-b border-slate-100 last:border-0">
+      {thumb ? (
+        <img src={thumb} alt={pin.title}
+          className="w-12 h-12 rounded-lg object-cover shrink-0 bg-slate-100 cursor-pointer"
+          onClick={() => onView(pin)} />
+      ) : (
+        <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+          <HiOutlinePhotograph className="w-5 h-5 text-slate-400" />
         </div>
-    );
-};
-const AdminPinGrid = ({ pins, onDelete }) => {
-    if (!pins || pins.length === 0) {
-        return <p className="text-center text-slate-500 col-span-full">No pins found.</p>;
-    }
+      )}
 
-    return (
-        <div className="columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4">
-            {pins.map(pin => (
-                <AdminPin key={pin.id} pin={pin} onDelete={onDelete} />
-            ))}
-        </div>
-    );
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-slate-800 truncate cursor-pointer hover:text-sky-600 transition-colors"
+          onClick={() => onView(pin)}>
+          {pin.title}
+        </p>
+        <p className="text-xs text-slate-400">
+          by {pin.authorName}
+          {pin.likeCount    != null && <> · ♥ {pin.likeCount}</>}
+          {pin.commentCount != null && <> · 💬 {pin.commentCount}</>}
+        </p>
+        {isSuspended && pin.suspensionReason && (
+          <p className="text-xs text-rose-500 mt-0.5 truncate">Reason: {pin.suspensionReason}</p>
+        )}
+      </div>
+
+      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0
+        ${isSuspended ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>
+        {isSuspended
+          ? <><HiOutlineBan className="w-3 h-3" /> Suspended</>
+          : <><HiOutlineCheckCircle className="w-3 h-3" /> Active</>}
+      </span>
+
+      <div className="flex items-center gap-2 shrink-0">
+        {isSuspended ? (
+          <button onClick={() => onUnsuspend(pin.id)}
+            className="text-xs px-3 py-1.5 rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors">
+            Unsuspend
+          </button>
+        ) : (
+          <button onClick={() => onSuspend(pin)}
+            className="text-xs px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors">
+            Suspend
+          </button>
+        )}
+        <button onClick={() => onDelete(pin.id)}
+          className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors">
+          <Trash2 size={15} />
+        </button>
+      </div>
+    </div>
+  );
 };
 
+// ─── ManagePins ───────────────────────────────────────────────────────────────
 
 const ManagePins = () => {
-    const [pins, setPins] = useState([]);
-    const [categories, setCategories] = useState([]); // 2. Add state for categories
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+  const [pins,      setPins]      = useState([]);
+  const [loading,   setLoading]   = useState(true);
+  const [error,     setError]     = useState('');
+  const [filter,    setFilter]    = useState('all');
+  const [search,    setSearch]    = useState('');
+  const [viewPin,   setViewPin]   = useState(null);
+  const [modalPin,  setModalPin]  = useState(null);
 
-    const fetchData = async () => {
-        try {
-            setLoading(true);
-            // 3. Fetch both pins and categories
-            const [fetchedPins, fetchedCategories] = await Promise.all([
-                getAllPins(),
-                getAllCategories()
-            ]);
-            setPins(fetchedPins);
-            setCategories(fetchedCategories);
-        } catch (err) {
-            setError('Could not fetch data.');
-        } finally {
-            setLoading(false);
-        }
+  // ── Pagination state ────────────────────────────────────────────────────────
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize,    setPageSize]    = useState(10);
+
+  useEffect(() => {
+    setLoading(true);
+    getAllPins()
+      .then(setPins)
+      .catch(() => setError('Failed to load pins.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Reset to page 1 whenever filter / search / pageSize changes
+  useEffect(() => { setCurrentPage(1); }, [filter, search, pageSize]);
+
+  // ── Derived stats ────────────────────────────────────────────────────────────
+  const stats = useMemo(() => {
+    const suspended = pins.filter(p => p.suspended || p.status === 'SUSPENDED').length;
+    return {
+      total:    pins.length,
+      active:   pins.length - suspended,
+      suspended,
+      likes:    pins.reduce((s, p) => s + (p.likeCount    ?? 0), 0),
+      comments: pins.reduce((s, p) => s + (p.commentCount ?? 0), 0),
     };
+  }, [pins]);
 
-    useEffect(() => {
-        fetchData();
-    }, []);
+  // ── Filtered list (all matching pins) ────────────────────────────────────────
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return pins.filter(p => {
+      const isSuspended = p.suspended || p.status === 'SUSPENDED';
+      if (filter === 'active'    && isSuspended)  return false;
+      if (filter === 'suspended' && !isSuspended) return false;
+      if (q && !p.title?.toLowerCase().includes(q) &&
+               !p.authorName?.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [pins, filter, search]);
 
-    const handlePinCreated = (newPin) => {
-        setPins(prevPins => [newPin, ...prevPins]);
-    };
+  // ── Paginated slice ──────────────────────────────────────────────────────────
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible    = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-    const handleDeletePin = async (pinId) => {
-        if (window.confirm('Are you sure you want to delete this pin permanently?')) {
-            try {
-                await deletePinById(pinId);
-                setPins(prevPins => prevPins.filter(p => p.id !== pinId));
-            } catch (err) {
-                alert('Failed to delete the pin. Please try again.');
-            }
-        }
-    };
+  // ── Handlers ─────────────────────────────────────────────────────────────────
+  const handleSuspended = (pinId, reason) => {
+    setPins(prev => prev.map(p =>
+      p.id === pinId ? { ...p, suspended: true, status: 'SUSPENDED', suspendReason: reason } : p
+    ));
+  };
 
-    const handleDeleteAllPins = async () => {
-    if (window.confirm('Are you sure you want to DELETE ALL pins permanently? This cannot be undone.')) {
-        try {
-            await deleteAllPins();
-            setPins([]); // clear UI instantly
-        } catch (err) {
-            alert('Failed to delete all pins.');
-        }
-    }
-};
+  const handleUnsuspend = async (pinId) => {
+    try {
+      await unsuspendPin(pinId);
+      setPins(prev => prev.map(p =>
+        p.id === pinId ? { ...p, suspended: false, status: 'ACTIVE', suspendReason: null } : p
+      ));
+    } catch { alert('Failed to unsuspend pin.'); }
+  };
 
-    return (
-        <div>
-            <h1 className="text-3xl font-bold text-slate-800 mb-6">Manage Pins</h1>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-1">
-                    {/* 4. Pass the categories prop to the CreatePin component */}
-                    <CreatePin onPinCreated={handlePinCreated} categories={categories} />
-                </div>
-                
-                <div className="lg:col-span-2 bg-white p-6 rounded-lg shadow-md">
-                    <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-xl font-bold text-slate-700">
-                        All Pins ({pins.length})
-                        </h2>
-                        <button onClick={handleDeleteAllPins} className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm">
-                            <Trash2 size={16} />
-                            Delete All Pins
-                         </button>
-                    </div>
+  const handleDelete = async (pinId) => {
+    if (!window.confirm('Delete this pin permanently?')) return;
+    try {
+      await deletePin(pinId);
+      setPins(prev => prev.filter(p => p.id !== pinId));
+    } catch { alert('Failed to delete pin.'); }
+  };
 
-                    {loading && <p className="text-slate-500 text-sm">Loading pins...</p>}
-                    {error && <p className="text-red-500 text-sm">{error}</p>}
-                    {!loading && !error && (
-                        <AdminPinGrid pins={pins} onDelete={handleDeletePin} />
-                    )}
-                </div>
-            </div>
+  const handleDeleteAll = async () => {
+    if (!window.confirm('Delete ALL pins? This cannot be undone.')) return;
+    try {
+      await deleteAllPins();
+      setPins([]);
+    } catch { alert('Failed to delete all pins.'); }
+  };
+
+  const TABS = [
+    { key: 'all',       label: `All (${pins.length})` },
+    { key: 'active',    label: `Active (${stats.active})` },
+    { key: 'suspended', label: `Suspended (${stats.suspended})` },
+  ];
+
+  return (
+    <div className="space-y-6 bg-slate-50 min-h-screen">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800">Manage Pins</h1>
+        <p className="text-sm text-slate-500 mt-1">Monitor, suspend, and remove pins across the platform.</p>
+      </div>
+
+      {/* Overview */}
+      <div className="flex flex-wrap gap-3 pb-4">
+        <StatCard icon={HiOutlinePhotograph} iconColor="text-sky-500"     label="Total pins"  value={stats.total} />
+        <StatCard icon={HiOutlineCheckCircle} iconColor="text-emerald-500" label="Active"      value={stats.active} />
+        <StatCard icon={HiOutlineBan}         iconColor="text-rose-500"    label="Suspended"   value={stats.suspended} />
+        <StatCard icon={HiOutlineHeart}       iconColor="text-pink-500"    label="Total likes" value={stats.likes} />
+        <StatCard icon={HiOutlineChat}        iconColor="text-violet-500"  label="Comments"    value={stats.comments} />
+      </div>
+
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="Search title or author…"
+              className="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg
+                         bg-white focus:outline-none focus:border-slate-400 w-52" />
+          </div>
+          {/* <button onClick={handleDeleteAll}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-red-600 hover:bg-red-700
+                       text-white rounded-lg transition-colors">
+            <Trash2 size={14} /> Delete all
+          </button> */}
         </div>
-    );
+        <div className="flex gap-1.5">
+          {TABS.map(t => (
+            <button key={t.key} onClick={() => setFilter(t.key)}
+              className={`px-3 py-1.5 text-sm rounded-lg border transition-colors
+                ${filter === t.key
+                  ? 'bg-slate-100 border-slate-300 text-slate-800 font-medium'
+                  : 'border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Pin list */}
+      <div className="bg-white border border-slate-100 rounded-2xl px-5 py-1">
+        {loading && <p className="text-sm text-slate-400 py-6 text-center">Loading pins…</p>}
+        {error   && <p className="text-sm text-rose-500 py-6 text-center">{error}</p>}
+        {!loading && !error && visible.length === 0 && (
+          <p className="text-sm text-slate-400 py-6 text-center">No pins found.</p>
+        )}
+        {!loading && !error && visible.map(pin => (
+          <PinRow key={pin.id} pin={pin}
+            onView={setViewPin}
+            onSuspend={setModalPin}
+            onUnsuspend={handleUnsuspend}
+            onDelete={handleDelete} />
+        ))}
+
+        {/* Pagination sits inside the card, below the rows */}
+        {!loading && !error && filtered.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            showPageSize
+            pageSize={pageSize}
+            onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }}
+          />
+        )}
+      </div>
+
+      {/* Modals */}
+      {modalPin && (
+        <SuspendPinModal pin={modalPin} onClose={() => setModalPin(null)} onSuspended={handleSuspended} />
+      )}
+      {viewPin && (
+        <PinViewModal pin={viewPin} onClose={() => setViewPin(null)} />
+      )}
+    </div>
+  );
 };
 
 export default ManagePins;

@@ -1,131 +1,364 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getUserById } from '../../services/users';
-import { getConversation, sendMessage, markConversationAsRead } from '../../services/chat';
-import { HiOutlineArrowLeft, HiPaperAirplane } from 'react-icons/hi';
+import { HiOutlineChatAlt2, HiOutlineSearch, HiOutlinePencil } from 'react-icons/hi';
+import { getAllConversations, getUserForChat } from '../../services/chats';
+import { getFollowingList } from '../../services/follow';
+import { connectWebSocket, disconnectWebSocket } from '../../services/websocket';
+import ChatPanel from '../../components/user/chat/ChatPanel';
+
+const formatTime = (iso) => {
+    if (!iso) return '';
+    const date = new Date(iso);
+    const now  = new Date();
+    const diff = now - date;
+    if (diff < 60_000)     return 'now';
+    if (diff < 3_600_000)  return `${Math.floor(diff / 60_000)}m`;
+    if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h`;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+const initials = (name) =>
+    name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() ?? '?';
 
 const Chat = () => {
     const { otherUserId } = useParams();
-    const navigate = useNavigate();
-    const [currentUser, setCurrentUser] = useState(null);
-    const [otherUser, setOtherUser] = useState(null);
-    const [conversation, setConversation] = useState(null);
-    const [newMessage, setNewMessage] = useState('');
-    const [loading, setLoading] = useState(true);
-    const messagesEndRef = useRef(null);
+    const navigate        = useNavigate();
 
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
+    const [currentUser,          setCurrentUser]          = useState(null);
+    const [conversations,        setConversations]        = useState([]);
+    const [followedUsers,        setFollowedUsers]        = useState([]);
+    const [mergedList,           setMergedList]           = useState([]);
+    const [activeUser,           setActiveUser]           = useState(null);
+    const [activeConversationId, setActiveConversationId] = useState(null);
+    const [search,               setSearch]               = useState('');
+    const [loadingList,          setLoadingList]          = useState(true);
+    const [notification,         setNotification]         = useState(null);
 
+    // ── Refs ──────────────────────────────────────────────────────────────
+    const activeUserRef      = useRef(null);
+    const incomingMessageRef = useRef(null);
+    const incomingTypingRef  = useRef(null);
+    const mergedListRef      = useRef([]);
+
+    // Keep refs in sync
+    useEffect(() => { activeUserRef.current = activeUser; }, [activeUser]);
+    useEffect(() => { mergedListRef.current = mergedList; }, [mergedList]);
+
+    // ── Current user ──────────────────────────────────────────────────────
     useEffect(() => {
-        const userStored = JSON.parse(localStorage.getItem('CURRENT_USER'));
-        if (userStored) {
-            setCurrentUser(userStored);
-        } else {
-            navigate('/login');
-        }
-    }, [navigate]);
+        const stored = JSON.parse(localStorage.getItem('CURRENT_USER'));
+        if (!stored) { navigate('/'); return; }
+        setCurrentUser(stored);
+    }, []);
 
-    // UPDATED useEffect for real-time polling
+    // ── WebSocket ─────────────────────────────────────────────────────────
     useEffect(() => {
-        if (currentUser) {
-            const fetchChatData = async () => {
-                try {
-                    const conversationData = await getConversation(currentUser.id, otherUserId);
-                    
-                    if (!otherUser) {
-                        const otherUserData = await getUserById(otherUserId);
-                        setOtherUser(otherUserData);
-                    }
-                    
-                    if (JSON.stringify(conversation?.messages) !== JSON.stringify(conversationData.messages)) {
-                        setConversation(conversationData);
-                    }
+        if (!currentUser) return;
+        connectWebSocket(
+            currentUser.id,
+            (message) => {
+                loadConversations();
+                incomingMessageRef.current?.(message);
 
-                } catch (error) {
-                    console.error("Failed to load chat data", error);
-                } finally {
-                    setLoading(false);
+                // Toast only if message is from someone other than active chat
+                if (String(message.senderId) !== String(activeUserRef.current?.id)) {
+                    const sender = mergedListRef.current.find(
+                        item => String(item.otherId) === String(message.senderId)
+                    );
+                    setNotification({
+                        name:   sender?.name ?? 'Someone',
+                        text:   message.text ?? '📷 Image',
+                        userId: message.senderId,
+                    });
+                    setTimeout(() => setNotification(null), 4000);
                 }
-            };
+            },
+            (typingData) => {
+                if (String(typingData.senderId) === String(activeUserRef.current?.id)) {
+                    incomingTypingRef.current?.(typingData);
+                }
+            }
+        );
+        return () => disconnectWebSocket();
+    }, [currentUser?.id]);
 
-            fetchChatData();
-
-            const interval = setInterval(fetchChatData, 300);
-
-            return () => clearInterval(interval);
-        }
-    }, [currentUser, otherUserId, otherUser, conversation]);
-
-
-    useEffect(scrollToBottom, [conversation?.messages]);
-
-    // Add new useEffect to mark messages as read
-    useEffect(() => {
-        if (conversation && currentUser) {
-            markConversationAsRead(conversation.id, currentUser.id);
-        }
-    }, [conversation, currentUser]);
-
-    const handleSendMessage = async (e) => {
-        e.preventDefault();
-        if (!newMessage.trim()) return;
-
-        const messageData = {
-            senderId: currentUser.id,
-            text: newMessage.trim(),
-        };
-
+    // ── Followed users ────────────────────────────────────────────────────
+    const loadFollowedUsers = async () => {
+        if (!currentUser) return;
         try {
-            const updatedConversation = await sendMessage(conversation.id, conversation.messages, messageData);
-            setConversation(updatedConversation);
-            setNewMessage('');
-        } catch (error) {
-            console.error("Failed to send message", error);
+            let all = [], page = 0, hasMore = true;
+            while (hasMore) {
+                const data = await getFollowingList(currentUser.id, page, 50);
+                const users = data.content ?? data;
+                all = [...all, ...users];
+                hasMore = data.last === false;
+                page++;
+            }
+            setFollowedUsers(all);
+        } catch (err) {
+            console.error('Failed to load followed users', err);
         }
     };
 
-    if (loading || !otherUser) return <p className="text-center py-12">Loading chat...</p>;
+    useEffect(() => {
+        if (!currentUser) return;
+        loadFollowedUsers();
+    }, [currentUser?.id]);
+
+    // ── Conversations ─────────────────────────────────────────────────────
+    const loadConversations = async () => {
+        try {
+            const data = await getAllConversations();
+            setConversations(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error('Failed to load conversations', err);
+        } finally {
+            setLoadingList(false);
+        }
+    };
+
+    useEffect(() => {
+        if (!currentUser) return;
+        loadConversations();
+        const interval = setInterval(loadConversations, 10_000);
+        return () => clearInterval(interval);
+    }, [currentUser?.id]);
+
+    // ── Merge list ────────────────────────────────────────────────────────
+    useEffect(() => {
+        const convoByUser = new Map();
+        conversations.forEach(c => {
+            const uid = String(c.otherUserId ?? c.participants?.find(id => String(id) !== String(currentUser?.id)));
+            if (uid) convoByUser.set(uid, c);
+        });
+
+        const withConvo = [], withoutConvo = [];
+        const followedIds = new Set(followedUsers.map(u => String(u.id ?? u.userId)));
+
+        followedUsers.forEach(user => {
+            const uid = String(user.id ?? user.userId);
+            const convo = convoByUser.get(uid);
+            if (convo) {
+                withConvo.push({
+                    type: 'conversation', convo, user,
+                    name: convo.otherUsername ?? user.fullName ?? user.username ?? `User ${uid}`,
+                    pic: convo.otherProfilePicture ?? user.profilePicture,
+                    unread: convo.unreadCount ?? 0,
+                    lastMsg: { text: convo.lastMessage },
+                    time: convo.lastMessageAt,
+                    otherId: uid, convoId: convo.id,
+                });
+            } else {
+                withoutConvo.push({
+                    type: 'followed', convo: null, user,
+                    name: user.fullName ?? user.username ?? user.userName ?? user.name ?? `User ${uid}`,
+                    pic: user.profilePicture,
+                    unread: 0, lastMsg: null, time: null,
+                    otherId: uid, convoId: null,
+                });
+            }
+        });
+
+        const nonFollowedConvos = conversations
+            .filter(c => { const uid = String(c.otherUserId ?? ''); return uid && !followedIds.has(uid); })
+            .map(c => ({
+                type: 'conversation', convo: c, user: null,
+                name: c.otherUsername ?? 'Unknown',
+                pic: c.otherProfilePicture,
+                unread: c.unreadCount ?? 0,
+                lastMsg: c.lastMessage ?? c.messages?.at(-1),
+                time: c.lastMessage?.sentAt ?? c.lastMessage?.createdAt ?? c.updatedAt,
+                otherId: String(c.otherUserId), convoId: c.id,
+            }));
+
+        withConvo.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+        nonFollowedConvos.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+        setMergedList([...withConvo, ...nonFollowedConvos, ...withoutConvo]);
+    }, [conversations, followedUsers, currentUser?.id]);
+
+    // ── Auto-open from route ──────────────────────────────────────────────
+    useEffect(() => {
+        if (!otherUserId || otherUserId === '0' || !currentUser) return;
+        const open = async () => {
+            try {
+                const user = await getUserForChat(otherUserId);
+                setActiveUser(user);
+                const convo = conversations.find(c => String(c.otherUserId) === String(otherUserId));
+                if (convo) setActiveConversationId(convo.id);
+            } catch (err) {
+                console.error('Failed to load user', err);
+            }
+        };
+        open();
+    }, [otherUserId, currentUser?.id, conversations]);
+
+    // ── Select conversation ───────────────────────────────────────────────
+    const handleSelect = async (item) => {
+        if (!item.otherId) return;
+        try {
+            const user = await getUserForChat(item.otherId);
+            setActiveUser(user);
+            setActiveConversationId(item.convoId);
+            navigate(`/messages/${item.otherId}`, { replace: true });
+            if (item.convoId) {
+                setConversations(prev =>
+                    prev.map(c => c.id === item.convoId ? { ...c, unreadCount: 0 } : c)
+                );
+            }
+        } catch (err) {
+            console.error('Failed to open conversation', err);
+        }
+    };
+
+    const handleBack = () => {
+        setActiveUser(null);
+        setActiveConversationId(null);
+        navigate('/messages', { replace: true });
+    };
+
+    const filtered = mergedList.filter(item =>
+        item.name.toLowerCase().includes(search.toLowerCase())
+    );
+
+    const showPanel = !!activeUser;
 
     return (
-        <div className="flex flex-col h-[calc(100vh-12rem)] max-w-3xl mx-auto bg-white rounded-xl shadow-lg">
-            {/* Chat Header */}
-            <div className="flex items-center p-4 border-b">
-                <button onClick={() => navigate(-1)} className="p-2 rounded-full hover:bg-slate-100">
-                    <HiOutlineArrowLeft className="h-6 w-6 text-slate-600" />
-                </button>
-                <h2 className="text-xl font-bold text-slate-800 ml-4">{otherUser.name}</h2>
-            </div>
+        <div className="flex h-full w-full bg-white overflow-hidden">
 
-            {/* Messages Area */}
-            <div className="flex-1 p-4 overflow-y-auto">
-                <div className="space-y-4">
-                    {(conversation?.messages || []).map(msg => (
-                        <div key={msg.id} className={`flex ${msg.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}>
-                            <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${msg.senderId === currentUser.id ? 'bg-sky-500 text-white' : 'bg-slate-200 text-slate-800'}`}>
-                                <p>{msg.text}</p>
+            {/* Toast notification — always rendered at root level */}
+            {notification && (
+                <button
+                    onClick={() => {
+                        navigate(`/messages/${notification.userId}`, { replace: true });
+                        setNotification(null);
+                    }}
+                    className="fixed top-4 right-4 z-50 flex items-center gap-3 bg-white border border-slate-200 shadow-xl rounded-2xl px-4 py-3 max-w-xs text-left hover:bg-slate-50 transition"
+                >
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-violet-400 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                        {initials(notification.name)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-slate-800 truncate">{notification.name}</p>
+                        <p className="text-xs text-slate-500 truncate">{notification.text}</p>
+                    </div>
+                    <span
+                        onClick={(e) => { e.stopPropagation(); setNotification(null); }}
+                        className="text-slate-300 hover:text-slate-500 text-lg leading-none flex-shrink-0"
+                    >×</span>
+                </button>
+            )}
+
+            {/* ── Conversation List ── */}
+            <div className={`flex-col border-r border-slate-100 bg-white flex-shrink-0 h-full ${
+                showPanel ? 'hidden md:flex md:w-[30%]' : 'flex w-full md:w-[30%]'
+            }`}>
+                <div className="px-5 py-4 border-b border-slate-100 flex-shrink-0">
+                    <div className="flex items-center justify-between mb-3">
+                        <h2 className="text-lg font-bold text-slate-800">Messages</h2>
+                        <button className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 transition">
+                            <HiOutlinePencil className="w-4 h-4" />
+                        </button>
+                    </div>
+                    <div className="relative">
+                        <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            placeholder="Search…"
+                            className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-200 transition"
+                        />
+                    </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto min-h-0">
+                    {loadingList ? (
+                        [...Array(6)].map((_, i) => (
+                            <div key={i} className="flex items-center gap-3 px-5 py-3.5 animate-pulse">
+                                <div className="w-11 h-11 rounded-full bg-slate-100 flex-shrink-0" />
+                                <div className="flex-1 space-y-2">
+                                    <div className="h-3 bg-slate-100 rounded w-2/5" />
+                                    <div className="h-2.5 bg-slate-50 rounded w-3/5" />
+                                </div>
                             </div>
+                        ))
+                    ) : filtered.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center h-full gap-3 py-16 text-slate-400">
+                            <HiOutlineChatAlt2 className="w-10 h-10 text-slate-200" />
+                            <p className="text-sm">No conversations yet</p>
                         </div>
-                    ))}
-                    <div ref={messagesEndRef} />
+                    ) : filtered.map((item) => {
+                        const isActive = item.convoId && item.convoId === activeConversationId;
+                        return (
+                            <button
+                                key={`${item.type}-${item.otherId}`}
+                                onClick={() => handleSelect(item)}
+                                className={`w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors border-b border-slate-50 ${
+                                    isActive ? 'bg-sky-50 border-l-[3px] border-l-sky-500' : 'hover:bg-slate-50'
+                                }`}
+                            >
+                                <div className="relative flex-shrink-0">
+                                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-sky-400 to-violet-400 flex items-center justify-center text-white text-sm font-bold overflow-hidden">
+                                        {item.pic
+                                            ? <img src={item.pic} alt="" className="w-full h-full object-cover" />
+                                            : initials(item.name)
+                                        }
+                                    </div>
+                                    {item.unread > 0 && (
+                                        <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-sky-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
+                                            {item.unread > 9 ? '9+' : item.unread}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between gap-1">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                            <p className={`text-sm truncate ${item.unread > 0 ? 'font-bold text-slate-800' : 'font-medium text-slate-700'}`}>
+                                                {item.name}
+                                            </p>
+                                            {item.type === 'followed' && (
+                                                <span className="text-[9px] font-semibold text-sky-500 bg-sky-50 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                                                    Following
+                                                </span>
+                                            )}
+                                        </div>
+                                        <span className="text-[10px] text-slate-400 flex-shrink-0">
+                                            {formatTime(item.time)}
+                                        </span>
+                                    </div>
+                                    <p className={`text-xs truncate mt-0.5 ${item.unread > 0 ? 'text-slate-600 font-medium' : 'text-slate-400'}`}>
+                                        {item.lastMsg?.imageUrl ? '📷 Image' : (item.lastMsg?.text ?? 'Start a conversation')}
+                                    </p>
+                                </div>
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
-            {/* Message Input Form */}
-            <div className="p-4 border-t">
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                    <input
-                        type="text"
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        placeholder="Type a message..."
-                        className="flex-1 block w-full px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-1 focus:ring-sky-500"
+            {/* ── Chat Panel ── */}
+            <div className={`flex-col min-w-0 flex-1 ${showPanel ? 'flex' : 'hidden md:flex'}`}>
+                {activeUser && currentUser ? (
+                    <ChatPanel
+                        currentUser={currentUser}
+                        otherUser={activeUser}
+                        conversationId={activeConversationId}
+                        onBack={handleBack}
+                        onNewMessage={() => { loadConversations(); loadFollowedUsers(); }}
+                        onConversationCreated={(id) => setActiveConversationId(id)}
+                        onIncomingMessage={(handler) => { incomingMessageRef.current = handler; }}
+                        onIncomingTyping={(handler) => { incomingTypingRef.current = handler; }}
                     />
-                    <button type="submit" className="p-3 bg-sky-500 text-white rounded-full hover:bg-sky-600 disabled:bg-slate-400" disabled={!newMessage.trim()}>
-                        <HiPaperAirplane className="h-5 w-5 transform rotate-90" />
-                    </button>
-                </form>
+                ) : (
+                    <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400">
+                        <div className="w-20 h-20 rounded-full bg-slate-50 flex items-center justify-center">
+                            <HiOutlineChatAlt2 className="w-10 h-10 text-slate-200" />
+                        </div>
+                        <div className="text-center">
+                            <p className="font-semibold text-slate-600 text-lg">Your Messages</p>
+                            <p className="text-sm text-slate-400 mt-1">Select a conversation to start chatting</p>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -1,84 +1,238 @@
-// src/services/auth.jsx
+const BASE_URL = 'http://localhost:8080/auth';
 
-import { sha256 } from '../utils/encryption';
+// ── Token Storage Keys ────────────────────────────────────────────────────────
 
-const API_URL = 'http://localhost:4000/users';
-
-const ADMIN_CREDENTIALS = {
-    email: 'admin@admin.com',
-    password: 'e86f78a8a3caf0b60d8e74e5942aa6d86dc150cd3c03338aef25b7d2d7e3acc7',//Admin@123
-    role: 'admin',
+const KEYS = {
+  ACCESS_TOKEN:  'AUTH_TOKEN',
+  REFRESH_TOKEN: 'REFRESH_TOKEN',
+  CURRENT_USER:  'CURRENT_USER',
 };
 
-export const doRegister = async (name, email, password) => {
-    const response = await fetch(`${API_URL}?email=${email}`);
-    const existingUsers = await response.json();
+// ── Internal Helpers ──────────────────────────────────────────────────────────
 
-    if (existingUsers.length > 0) {
-        throw new Error('An account with this email already exists.');
-    }
-
-    const hashedPassword = await sha256(password);
-    const newUser = {
-        name,
-        email,
-        password: hashedPassword,
-        interests: [],
-        createdAt: new Date().toISOString(),
-        friends: [], 
-        friendRequestsSent: [], 
-        friendRequestsReceived: [], 
-        notifications: [], 
-    };
-
-    const registerResponse = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newUser),
-    });
-
-    return await registerResponse.json();
+const saveSession = ({ accessToken, refreshToken, user }) => {
+  localStorage.setItem(KEYS.ACCESS_TOKEN,  accessToken);
+  localStorage.setItem(KEYS.REFRESH_TOKEN, refreshToken);
+  localStorage.setItem(KEYS.CURRENT_USER,  JSON.stringify(user));
 };
 
+const clearSession = () => {
+  localStorage.removeItem(KEYS.ACCESS_TOKEN);
+  localStorage.removeItem(KEYS.REFRESH_TOKEN);
+  localStorage.removeItem(KEYS.CURRENT_USER);
+};
 
 /**
- * Logs in a user or an admin.
+ * Parse backend AuthResponse and throw on failure.
+ * Your backend always returns 2xx on success, 4xx on failure,
+ * with a JSON body shaped like:
+ * { message, accessToken, refreshToken, user: { id, fullName, email, role, ... } }
  */
-export const doLogin = async (email, password) => {
-    const hashedPassword = await sha256(password);
+const parseResponse = async (response) => {
+  let body;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
 
-    // 1. Check for Admin Login
-    if (email === ADMIN_CREDENTIALS.email && hashedPassword === ADMIN_CREDENTIALS.password) {
-        const adminUser = {
-            name: 'Admin',
-            email: ADMIN_CREDENTIALS.email,
-            role: ADMIN_CREDENTIALS.role,
-        };
+  if (!response.ok) {
+    // Backend puts the reason in body.message
+    throw new Error(body?.message || `Request failed (${response.status})`);
+  }
 
-        console.log('Admin user object:', adminUser); 
-
-        
-        localStorage.setItem('AUTH_TOKEN', 'dummy_admin_token');
-        localStorage.setItem('CURRENT_USER', JSON.stringify(adminUser));
-        return adminUser; // Return the admin user object
-    }
-
-    // 2. Handle Regular User Login
-    const response = await fetch(`${API_URL}?email=${email}&password=${hashedPassword}`);
-    const users = await response.json();
-
-    if (users.length > 0) {
-        const user = { ...users[0], role: 'user' }; // Ensure role is set
-        localStorage.setItem('AUTH_TOKEN', 'dummy_token');
-        localStorage.setItem('CURRENT_USER', JSON.stringify(user));
-        return user;
-    } else {
-        throw new Error('Invalid email or password.');
-    }
+  return body;
 };
 
+// ── Register ──────────────────────────────────────────────────────────────────
 
-export const doLogout = () => {
-    localStorage.removeItem('AUTH_TOKEN');
-    localStorage.removeItem('CURRENT_USER');
+/**
+ * POST /auth/register
+ * Maps to RegisterRequest { fullName, username, email, password, phoneNumber, location, role }
+ *
+ * @returns {Promise<{ user, accessToken, refreshToken }>}
+ */
+export const doRegister = async ({ name, email, username, password, role, phone, location, portfolio }) => {
+  const response = await fetch(`${BASE_URL}/register`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // auth.js — doRegister
+    body: JSON.stringify({
+      fullName:    name,
+      email,
+      username,
+      password,
+      role,
+      phoneNumber: phone,
+      location,
+      ...(role === 'PHOTOGRAPHER' && { 
+        portfolioLink: portfolio,   // ← was 'portfolio', must be 'portfolioLink'
+        bio: '',                    // ← send empty string so backend doesn't choke
+      }),
+    }),
+  });
+
+  // body = AuthResponse { message, accessToken, refreshToken, user }
+  const body = await parseResponse(response);
+
+  const accessToken  = body.token  ?? null;
+  const refreshToken = body.refreshToken ?? null;
+  const user         = body.user         ?? null;
+
+  if (accessToken && refreshToken && user) {
+    saveSession({ accessToken, refreshToken, user });
+  }
+
+  return { user, accessToken, refreshToken };
+};
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+
+/**
+ * POST /auth/login
+ * Maps to LoginRequest { email, password }
+ *
+ * @returns {Promise<object>} The authenticated user (also saved to localStorage)
+ */
+export const doLogin = async ({ email, password }) => {
+  const response = await fetch(`${BASE_URL}/login`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email, password }),
+  });
+
+  // Backend returns 401 with body.message on bad credentials — parseResponse throws it
+  const body = await parseResponse(response);
+
+  const accessToken  = body.token  ?? null;
+  const refreshToken = body.refreshToken ?? null;
+  const user         = body.user         ?? null;
+
+  if (!accessToken || !refreshToken || !user) {
+    throw new Error('Unexpected response from server. Please try again.');
+  }
+
+  // if (user.role === 'PHOTOGRAPHER' && user.verified === false) {
+  //   throw new Error('Your photographer account is pending admin approval.');
+  // }
+
+  saveSession({ accessToken, refreshToken, user });
+  return user;
+};
+
+// ── Refresh ───────────────────────────────────────────────────────────────────
+
+/**
+ * POST /auth/refresh?refreshToken=<token>   ← your controller uses @RequestParam
+ *
+ * @returns {Promise<{ accessToken, refreshToken, user }>}
+ */
+export const doRefresh = async () => {
+  const refreshToken = localStorage.getItem(KEYS.REFRESH_TOKEN);
+
+  if (!refreshToken) {
+    throw new Error('No refresh token available. Please log in again.');
+  }
+
+  const response = await fetch(
+    `${BASE_URL}/refresh?refreshToken=${encodeURIComponent(refreshToken)}`,
+    { method: 'POST' }   // ← POST, matches @PostMapping("/refresh")
+  );
+
+  const body = await parseResponse(response);
+
+  const newAccessToken  = body.token  ?? null;
+  const newRefreshToken = body.refreshToken ?? refreshToken;
+  const user            = body.user         ?? getCurrentUser();
+
+  if (!newAccessToken) {
+    throw new Error('Token refresh failed. Please log in again.');
+  }
+
+  saveSession({ accessToken: newAccessToken, refreshToken: newRefreshToken, user });
+  return { accessToken: newAccessToken, refreshToken: newRefreshToken, user };
+};
+
+// ── Logout ────────────────────────────────────────────────────────────────────
+
+/**
+ * POST /auth/logout?refreshToken=<token>   ← your controller uses @RequestParam
+ */
+export const doLogout = async () => {
+  const refreshToken = localStorage.getItem(KEYS.REFRESH_TOKEN);
+
+  // Best-effort server call — clear session regardless of outcome
+  if (refreshToken) {
+    try {
+      await fetch(
+        `${BASE_URL}/logout?refreshToken=${encodeURIComponent(refreshToken)}`,
+        { method: 'POST' }  // ← POST, matches @PostMapping("/logout")
+      );
+    } catch {
+      // ignore network errors on logout
+    }
+  }
+
+  clearSession();
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+export const getCurrentUser = () => {
+  const raw = localStorage.getItem(KEYS.CURRENT_USER);
+  return raw ? JSON.parse(raw) : null;
+};
+
+export const isAuthenticated = () => !!localStorage.getItem(KEYS.ACCESS_TOKEN);
+
+export const hasRole = (...roles) => {
+  const user = getCurrentUser();
+  return user ? roles.includes(user.role) : false;
+};
+
+/**
+ * Returns the stored access token.
+ * If a 401 comes back from any API call, call doRefresh() then retry.
+ */
+export const getAccessToken = () => {
+  return localStorage.getItem(KEYS.ACCESS_TOKEN) ?? null;
+};
+
+/**
+ * Called from the OAuth callback page after Spring redirects with ?token=...
+ * Fetches the full user profile and saves the session.
+ */
+// export const handleOAuthCallback = async (token) => {
+//   if (!token) throw new Error('No token provided');
+
+//   // Save access token first so getUserById can use it
+//   localStorage.setItem(KEYS.ACCESS_TOKEN, token);
+
+//   // No refresh token from OAuth flow — set a placeholder
+//   // Your backend can issue one in the success handler if needed
+//   localStorage.setItem(KEYS.REFRESH_TOKEN, '');
+
+//   return token;
+// };
+
+export const handleOAuthCallback = async (token, refreshToken) => {
+  if (!token) throw new Error('No token provided');
+
+  // Decode user from JWT
+  const payload = JSON.parse(atob(token.split('.')[1]));
+  const minimalUser = {
+    id:       payload.userId,
+    fullName: payload.fullName,
+    email:    payload.sub,
+    role:     payload.role,
+  };
+
+  // Save full session — now with a real refresh token
+  saveSession({
+    accessToken:  token,
+    refreshToken: refreshToken ?? '',   // graceful fallback
+    user:         minimalUser,
+  });
+
+  return token;
 };

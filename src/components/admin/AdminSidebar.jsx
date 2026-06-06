@@ -1,20 +1,23 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { HiOutlineChartPie, HiOutlinePhotograph, HiOutlineTag, HiOutlineUsers } from 'react-icons/hi';
+import logo from '../../assets/PhotoGroupe Logo.png';
 
 const AdminSidebar = () => {
     const navLinks = [
-        { href: '/admin/dashboard', label: 'Dashboard', icon: HiOutlineChartPie },
+        { href: '/admin/superDashboard', label: 'Super Admin Overview', icon: HiOutlineChartPie },
+        { href: '/admin/dashboard', label: 'Overview', icon: HiOutlineChartPie },
         { href: '/admin/pins', label: 'Manage Pins', icon: HiOutlinePhotograph },
         { href: '/admin/categories', label: 'Manage Categories', icon: HiOutlineTag },
         { href: '/admin/users', label: 'Manage Users', icon: HiOutlineUsers },
+        { href: '/admin/photographers', label: 'Manage Photographers', icon: HiOutlineUsers },
     ];
 
     return (
         <aside className="w-64 bg-slate-800 text-white flex flex-col">
-            <div className="flex items-center justify-center h-16 border-b border-slate-700">
+            <div className="flex items-center justify-center h-16 border-b border-slate-500 py-9">
                 <NavLink to="/" className="flex items-center gap-2 text-xl font-bold">
-                    <HiOutlinePhotograph className="h-8 w-8 text-sky-500" />
+                    <img src={logo} alt="PhotoGroupe" className="h-10 w-10 object-contain" />
                     <span>PhotoGroupe</span>
                 </NavLink>
             </div>

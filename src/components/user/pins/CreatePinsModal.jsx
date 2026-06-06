@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { HiX } from 'react-icons/hi';
 import CreatePin from './CreatePin';
-import { getAllCategories } from '../../../services/categories';
+import { getAllCategories } from '../../../services/category';
 
 const CreatePinModal = ({ isOpen, onClose, onPinCreated }) => {
     const [categories, setCategories] = useState([]);
@@ -33,17 +33,18 @@ const CreatePinModal = ({ isOpen, onClose, onPinCreated }) => {
             onClick={onClose}
         >
             <div 
-                className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg"
+                className="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl flex overflow-hidden"
                 onClick={e => e.stopPropagation()}
             >
-                <button 
+                {/* <button 
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-slate-500 hover:text-slate-800 p-1 bg-slate-100 rounded-full"
+                    className="absolute top-2 right-2 z-50 text-slate-800 hover:text-slate-800 p-1.5 "
                 >
-                    <HiX className="h-6 w-6" />
-                </button>
+                    <HiX className="h-5 w-5" />
+                </button> */}
                 
-                <CreatePin onPinCreated={handlePinCreation} categories={categories} />
+                <CreatePin onPinCreated={handlePinCreation}
+                 categories={categories} onClose={onClose} />
             </div>
         </div>
     );

@@ -1,34 +1,55 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  getUserById, updateUser,
-  acceptFriendRequest, declineOrCancelFriendRequest, removeFriend,
-} from '../../services/users';
-import { getPinsByAuthorId } from '../../services/pins';
-import PinGrid from '../../components/user/pins/PinGrid';
+  getUserById, updateUser, updateProfilePicture,
+} from '../../services/user';
+import {
+  followUser, unfollowUser, getFollowStats, getIsFollowing,
+} from '../../services/follow';
+import { deletePin, getPinsByAuthorId } from '../../services/pinFeed';
+import PinGrid    from '../../components/user/pins/PinGrid';
 import {
   HiOutlineTag, HiOutlineMail, HiOutlineChatAlt2,
+  HiOutlineX, HiOutlinePhotograph,
+  HiOutlinePencil, HiPlus, HiOutlineAnnotation,
   HiOutlineUserAdd, HiOutlineUserRemove,
-  HiOutlineX, HiOutlineCheck, HiOutlinePhotograph,
-  HiOutlinePencil, HiPlus,
+  HiOutlineBookmark, HiOutlineCollection,
 } from 'react-icons/hi';
+import ConfirmDialog from '../../ui/ConfirmDialog ';
+import Albums from '../../components/user/pins/Albums';
+import SavedPins from '../../components/user/pins/SavedPins';
 
 // ─── Avatar Upload ────────────────────────────────────────────────────────────
 
-const AvatarUpload = ({ name, isOwner }) => {
-  const [imgSrc, setImgSrc] = useState(null);
+const AvatarUpload = ({ name, isOwner, existingPicture, onUploadSuccess }) => {
+  const [localImg,  setLocalImg]  = useState(null);
+  const [uploading, setUploading] = useState(false);
   const inputRef = useRef(null);
 
+  const imgSrc   = localImg || existingPicture || null;
   const initials = name
     ? name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
     : '?';
 
-  const handleFile = (e) => {
+  const handleFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => setImgSrc(ev.target.result);
+    reader.onload = (ev) => setLocalImg(ev.target.result);
     reader.readAsDataURL(file);
+    setUploading(true);
+    try {
+      const data = await updateProfilePicture(file);
+      if (data?.profilePicture) {
+        setLocalImg(null);
+        onUploadSuccess?.(data.profilePicture);
+      }
+    } catch (err) {
+      console.error('Profile picture upload error:', err);
+      setLocalImg(null);
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -39,19 +60,24 @@ const AvatarUpload = ({ name, isOwner }) => {
         ) : (
           <span className="text-2xl font-extrabold text-white">{initials}</span>
         )}
+        {uploading && (
+          <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-full">
+            <svg className="animate-spin h-6 w-6 text-white" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+            </svg>
+          </div>
+        )}
       </div>
-
       {isOwner && (
         <>
           <button
             onClick={() => inputRef.current?.click()}
-            className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-sky-500 text-white border-2 border-white shadow-md hover:bg-sky-600 transition"
+            disabled={uploading}
+            className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-sky-500 text-white border-2 border-white shadow-md hover:bg-sky-600 transition disabled:opacity-60"
             title={imgSrc ? 'Change photo' : 'Add photo'}
           >
-            {imgSrc
-              ? <HiOutlinePencil className="h-3.5 w-3.5" />
-              : <HiPlus className="h-4 w-4" />
-            }
+            {imgSrc ? <HiOutlinePencil className="h-3.5 w-3.5" /> : <HiPlus className="h-4 w-4" />}
           </button>
           <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
         </>
@@ -62,16 +88,19 @@ const AvatarUpload = ({ name, isOwner }) => {
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 
-const StatCard = ({ label, value }) => (
-  <div className="flex flex-col items-center gap-1 bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4">
-    <span className="text-2xl font-extrabold text-slate-800">{value}</span>
-    <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">{label}</span>
+const StatCard = ({ label, value, onClick }) => (
+  <div
+    onClick={onClick}
+    className={`flex flex-col items-center gap-1 bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 ${onClick ? 'cursor-pointer hover:bg-sky-50 hover:border-sky-100 transition' : ''}`}
+  >
+    <span className="text-2xl font-extrabold text-sky-800">{value ?? '—'}</span>
+    <span className="text-xs font-medium text-sky-400 uppercase tracking-wide">{label}</span>
   </div>
 );
 
 // ─── Action Button ────────────────────────────────────────────────────────────
 
-const ActionButton = ({ onClick, icon: Icon, label, variant = 'primary' }) => {
+const ActionButton = ({ onClick, icon: Icon, label, variant = 'primary', disabled }) => {
   const variants = {
     primary:   'bg-sky-500 hover:bg-sky-600 text-white border-transparent',
     secondary: 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200',
@@ -79,8 +108,11 @@ const ActionButton = ({ onClick, icon: Icon, label, variant = 'primary' }) => {
     success:   'bg-emerald-500 hover:bg-emerald-600 text-white border-transparent',
   };
   return (
-    <button onClick={onClick}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 ${variants[variant]}`}>
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-all duration-200 disabled:opacity-60 ${variants[variant]}`}
+    >
       {Icon && <Icon className="h-4 w-4" />}
       {label}
     </button>
@@ -90,7 +122,7 @@ const ActionButton = ({ onClick, icon: Icon, label, variant = 'primary' }) => {
 // ─── Section Card ─────────────────────────────────────────────────────────────
 
 const SectionCard = ({ title, icon: Icon, children }) => (
-  <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+  <div className="overflow-hidden">
     <div className="flex items-center gap-2 px-6 py-4 border-b border-slate-100">
       {Icon && <Icon className="h-5 w-5 text-sky-500" />}
       <h2 className="text-base font-bold text-slate-800">{title}</h2>
@@ -99,33 +131,134 @@ const SectionCard = ({ title, icon: Icon, children }) => (
   </div>
 );
 
+// ─── Edit Profile Form ────────────────────────────────────────────────────────
+
+const EditProfileForm = ({ user, onSave, onCancel }) => {
+  const [form, setForm]     = useState({
+    fullName: user.name     ?? '',
+    username: user.username ?? '',
+    bio:      user.bio      ?? '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [error,  setError]  = useState('');
+
+  const handleChange = (e) =>
+    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
+
+  const handleSubmit = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(form);
+    } catch (err) {
+      setError(err.message || 'Failed to save changes.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="border border-slate-100 rounded-2xl bg-slate-50 px-6 py-5 space-y-4 mt-4">
+      <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Edit Profile</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-500">Full Name</label>
+          <input name="fullName" value={form.fullName} onChange={handleChange}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-500">Username</label>
+          <input name="username" value={form.username} onChange={handleChange}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        </div>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-400 flex items-center gap-1.5">
+            Email
+            <span className="text-[10px] bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded-full font-semibold uppercase tracking-wide">
+              cannot be changed
+            </span>
+          </label>
+          <input type="email" value={user.email ?? ''} readOnly disabled
+            className="rounded-xl border border-slate-100 bg-slate-100 px-3 py-2 text-sm text-slate-400 cursor-not-allowed select-none" />
+        </div>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-500">Bio</label>
+          <textarea name="bio" value={form.bio} onChange={handleChange} rows={3}
+            placeholder="Tell people a little about yourself…"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400 resize-none" />
+        </div>
+      </div>
+      {error && <p className="text-xs text-red-500">{error}</p>}
+      <div className="flex gap-2 justify-end pt-1">
+        <button onClick={onCancel}
+          className="px-4 py-2 rounded-full text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+          Cancel
+        </button>
+        <button onClick={handleSubmit} disabled={saving}
+          className="px-4 py-2 rounded-full text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white border-transparent transition disabled:opacity-60">
+          {saving ? 'Saving…' : 'Save changes'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 const Skeleton = () => (
   <div className="animate-pulse space-y-6">
     <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
-      <div className="h-28 bg-slate-100" />
-      <div className="px-8 pb-8">
-        <div className="flex gap-5 -mt-10 items-end">
-          <div className="w-20 h-20 bg-slate-200 rounded-full ring-4 ring-white flex-shrink-0" />
-          <div className="flex-1 space-y-2 pb-1">
+      <div className="px-8 pb-8 pt-8">
+        <div className="flex gap-5 items-center">
+          <div className="w-24 h-24 bg-slate-200 rounded-full ring-4 ring-white flex-shrink-0" />
+          <div className="flex-1 space-y-2">
             <div className="h-5 bg-slate-200 rounded w-1/3" />
             <div className="h-3 bg-slate-100 rounded w-1/4" />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-3 mt-6">
-          {[...Array(3)].map((_,i) => <div key={i} className="h-16 bg-slate-100 rounded-2xl" />)}
+          {[...Array(3)].map((_, i) => <div key={i} className="h-16 bg-slate-100 rounded-2xl" />)}
         </div>
-      </div>
-    </div>
-    <div className="bg-white border border-slate-100 rounded-2xl p-6 space-y-3">
-      <div className="h-4 bg-slate-200 rounded w-1/5" />
-      <div className="flex gap-2">
-        {[...Array(4)].map((_,i) => <div key={i} className="h-7 bg-slate-100 rounded-full w-20" />)}
       </div>
     </div>
   </div>
 );
+
+// ─── ProfileTabs ──────────────────────────────────────────────────────────────
+
+const TABS = [
+  { id: 'pins',   label: 'Pins',   icon: HiOutlinePhotograph },
+  { id: 'saved',  label: 'Saved',  icon: HiOutlineBookmark,  ownerOnly: true },
+  { id: 'albums', label: 'Albums', icon: HiOutlineCollection },
+];
+
+const ProfileTabs = ({ activeTab, onChange, isOwner }) => {
+  const visibleTabs = TABS.filter(t => !t.ownerOnly || isOwner);
+
+  return (
+    <div className="flex gap-1 border-b border-slate-100 px-6">
+      {visibleTabs.map(tab => {
+        const Icon    = tab.icon;
+        const active  = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            onClick={() => onChange(tab.id)}
+            className={`
+              flex items-center gap-1.5 px-4 py-3 text-sm font-semibold border-b-2 transition-all duration-200 -mb-px
+              ${active
+                ? 'border-sky-500 text-sky-600'
+                : 'border-transparent text-slate-400 hover:text-slate-600 hover:border-slate-200'}
+            `}
+          >
+            <Icon className="h-4 w-4" />
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -133,29 +266,54 @@ const UserProfile = () => {
   const { userId } = useParams();
   const navigate   = useNavigate();
 
-  const [profileUser, setProfileUser] = useState(null);
-  const [userPins,    setUserPins]    = useState([]);
-  const [loading,     setLoading]     = useState(true);
-  const [error,       setError]       = useState('');
-  const [currentUser, setCurrentUser] = useState(null);
+  const [profileUser,  setProfileUser]  = useState(null);
+  const [userPins,     setUserPins]     = useState([]);
+  const [loading,      setLoading]      = useState(true);
+  const [error,        setError]        = useState('');
+  const [currentUser,  setCurrentUser]  = useState(null);
+  const [editOpen,     setEditOpen]     = useState(false);
+  const [dialogOpen,   setDialogOpen]   = useState(false);
+  const [pinToDelete,  setPinToDelete]  = useState(null);
+
+  // ── Follow state ──────────────────────────────────────────────────────────
+  const [isFollowing,   setIsFollowing]   = useState(false);
+  const [followStats,   setFollowStats]   = useState({ followersCount: 0, followingCount: 0 });
+  const [followLoading, setFollowLoading] = useState(false);
+
+  // ── Active tab ────────────────────────────────────────────────────────────
+  const [activeTab, setActiveTab] = useState('pins');
+
+  // ── Fetch everything ──────────────────────────────────────────────────────
 
   const fetchProfileData = async () => {
     setLoading(true);
     try {
       const userStored = JSON.parse(localStorage.getItem('CURRENT_USER'));
+
+      const [profileData, pinsData, stats] = await Promise.all([
+        getUserById(userId),
+        getPinsByAuthorId(userId),
+        getFollowStats(userId),
+      ]);
+
+      setProfileUser(profileData);
+      setUserPins(pinsData);
+      setFollowStats(stats);
+
       if (!userStored) {
-        const [profileData, pinsData] = await Promise.all([getUserById(userId), getPinsByAuthorId(userId)]);
-        setProfileUser(profileData);
-        setUserPins(pinsData);
         setCurrentUser(null);
         return;
       }
-      const [fullCurrentUser, profileData, pinsData] = await Promise.all([
-        getUserById(userStored.id), getUserById(userId), getPinsByAuthorId(userId),
+
+      const [fullCurrentUser, followingStatus] = await Promise.all([
+        getUserById(userStored.id),
+        userStored.id !== userId ? getIsFollowing(userId) : Promise.resolve(null),
       ]);
+
       setCurrentUser(fullCurrentUser);
-      setProfileUser(profileData);
-      setUserPins(pinsData);
+      if (followingStatus !== null) {
+        setIsFollowing(followingStatus);
+      }
     } catch (err) {
       setError('Could not load user profile.');
       console.error(err);
@@ -166,56 +324,82 @@ const UserProfile = () => {
 
   useEffect(() => { fetchProfileData(); }, [userId]);
 
-  const handleMessage        = () => navigate(`/messages/${profileUser.id}`);
-  const handleCancelRequest  = async () => { await declineOrCancelFriendRequest(currentUser.id, profileUser.id); fetchProfileData(); };
-  const handleAcceptRequest  = async () => { await acceptFriendRequest(currentUser.id, profileUser.id);          fetchProfileData(); };
-  const handleDeclineRequest = async () => { await declineOrCancelFriendRequest(currentUser.id, profileUser.id); fetchProfileData(); };
+  // Reset to "pins" tab when navigating to a different profile
+  useEffect(() => { setActiveTab('pins'); }, [userId]);
 
-  const handleSendRequest = async () => {
+  // ── Handlers ─────────────────────────────────────────────────────────────
+
+  const handleSaveProfile = async (formData) => {
+    await updateUser(profileUser.id, formData);
+    setEditOpen(false);
+    fetchProfileData();
+  };
+
+  const handleAvatarUploadSuccess = (newPictureUrl) =>
+    setProfileUser(prev => ({ ...prev, profilePicture: newPictureUrl }));
+
+  const handleFollow = async () => {
+    setFollowLoading(true);
     try {
-      const [sender, receiver] = await Promise.all([getUserById(currentUser.id), getUserById(profileUser.id)]);
-      await Promise.all([
-        updateUser(sender.id,   { friendRequestsSent:     [...(sender.friendRequestsSent     || []), receiver.id] }),
-        updateUser(receiver.id, { friendRequestsReceived: [...(receiver.friendRequestsReceived || []), sender.id] }),
-      ]);
-      fetchProfileData();
+      await followUser(profileUser.id);
+      setIsFollowing(true);
+      setFollowStats(prev => ({ ...prev, followersCount: prev.followersCount + 1 }));
     } catch (err) {
-      console.error('Failed to send friend request:', err);
-      setError('There was an error sending the friend request.');
+      console.error('Follow error:', err);
+    } finally {
+      setFollowLoading(false);
     }
   };
 
-  const handleRemoveFriend = async () => {
-    if (window.confirm(`Remove ${profileUser.name} as a friend?`)) {
-      await removeFriend(currentUser.id, profileUser.id);
-      fetchProfileData();
+  const handleUnfollow = async () => {
+    setFollowLoading(true);
+    try {
+      await unfollowUser(profileUser.id);
+      setIsFollowing(false);
+      setFollowStats(prev => ({ ...prev, followersCount: Math.max(0, prev.followersCount - 1) }));
+    } catch (err) {
+      console.error('Unfollow error:', err);
+    } finally {
+      setFollowLoading(false);
     }
   };
 
-  const renderFriendshipActions = () => {
+  const handleMessage = () => navigate(`/messages/${profileUser.id}`);
+
+  const handleDelete = (pin) => { setPinToDelete(pin); setDialogOpen(true); };
+
+  const handleConfirmDelete = async () => {
+    if (!pinToDelete) return;
+    try {
+      await deletePin(pinToDelete.id);
+      setUserPins(prev => prev.filter(p => p.id !== pinToDelete.id));
+      setTimeout(() => { setDialogOpen(false); setPinToDelete(null); }, 1500);
+    } catch (err) {
+      console.error(err);
+      setDialogOpen(false);
+      setPinToDelete(null);
+    }
+  };
+
+  // ── Follow action strip ───────────────────────────────────────────────────
+
+  const renderFollowActions = () => {
     if (!currentUser || currentUser.id === profileUser.id) return null;
-
-    const isFriend        = currentUser.friends?.includes(profileUser.id);
-    const requestSentByMe = currentUser.friendRequestsSent?.includes(profileUser.id);
-    const requestReceived = currentUser.friendRequestsReceived?.includes(profileUser.id);
-
-    if (isFriend) return (
+    return (
       <div className="flex flex-wrap gap-2">
-        <ActionButton onClick={handleMessage}      icon={HiOutlineChatAlt2}   label="Message"  variant="success" />
-        <ActionButton onClick={handleRemoveFriend} icon={HiOutlineUserRemove} label="Unfriend" variant="danger"  />
+        {isFollowing ? (
+          <>
+            <ActionButton onClick={handleMessage} icon={HiOutlineChatAlt2} label="Message" variant="success" />
+            <ActionButton onClick={handleUnfollow} icon={HiOutlineUserRemove} label="Unfollow" variant="secondary" disabled={followLoading} />
+          </>
+        ) : (
+          <ActionButton onClick={handleFollow} icon={HiOutlineUserAdd} label="Follow" variant="primary" disabled={followLoading} />
+        )}
       </div>
     );
-    if (requestSentByMe) return (
-      <ActionButton onClick={handleCancelRequest} icon={HiOutlineX} label="Cancel Request" variant="secondary" />
-    );
-    if (requestReceived) return (
-      <div className="flex flex-wrap gap-2">
-        <ActionButton onClick={handleAcceptRequest}  icon={HiOutlineCheck} label="Accept"  variant="primary"   />
-        <ActionButton onClick={handleDeclineRequest} icon={HiOutlineX}     label="Decline" variant="secondary" />
-      </div>
-    );
-    return <ActionButton onClick={handleSendRequest} icon={HiOutlineUserAdd} label="Add Friend" variant="primary" />;
   };
+
+  // ── Render ────────────────────────────────────────────────────────────────
 
   if (loading) return <div className="max-w-3xl mx-auto px-4 py-10"><Skeleton /></div>;
 
@@ -231,58 +415,92 @@ const UserProfile = () => {
   if (!profileUser) return null;
 
   const isOwner   = currentUser?.id === profileUser.id;
-  const firstName = profileUser.name?.split(' ')[0] || 'User';
+  const firstName = profileUser.fullName?.split(' ')[0] || 'User';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10 space-y-6">
+    <div className="w-full px-4 py-10 space-y-6">
 
       {/* ── Hero Card ── */}
       <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
-
-        {/* Cover banner */}
-        {/* <div className="h-28 bg-gradient-to-r from-sky-400 via-sky-500 to-indigo-400 relative">
-          {isOwner && (
-            <button className="absolute bottom-3 right-4 flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white bg-black/20 hover:bg-black/30 px-3 py-1.5 rounded-full transition">
-              <HiOutlinePencil className="h-3 w-3" /> Edit cover
-            </button>
-          )}
-        </div> */}
-
-        {/* Profile row */}
         <div className="px-8 py-8">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
 
-            {/* Avatar with + button */}
-            <AvatarUpload name={profileUser.name} isOwner={isOwner} />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <AvatarUpload
+              name={profileUser.fullName}
+              isOwner={isOwner}
+              existingPicture={profileUser.profilePicture}
+              onUploadSuccess={handleAvatarUploadSuccess}
+            />
 
             <div className="flex-1 min-w-0 pb-1">
               <h1 className="text-2xl font-extrabold text-slate-800 leading-tight truncate">
-                {profileUser.name}
+                {profileUser.fullName}
               </h1>
+              {profileUser.username && (
+                <p className="text-sm text-slate-400 mt-0.5">@{profileUser.username}</p>
+              )}
               <div className="flex items-center gap-1.5 text-sm text-slate-400 mt-0.5">
                 <HiOutlineMail className="h-4 w-4 flex-shrink-0" />
                 <span className="truncate">{profileUser.email}</span>
               </div>
+              {profileUser.bio && !editOpen && (
+                <p className="mt-2 text-sm text-slate-500 leading-relaxed line-clamp-3">
+                  {profileUser.bio}
+                </p>
+              )}
             </div>
 
             <div className="sm:pb-1 flex flex-col items-end gap-2">
-              {renderFriendshipActions()}
+              {renderFollowActions()}
               {isOwner && (
-                <button className="flex items-center gap-1.5 text-sm font-medium text-slate-500 border border-slate-200 hover:border-slate-300 px-3 py-1.5 rounded-full transition">
-                  <HiOutlinePencil className="h-3.5 w-3.5" /> Edit profile
+                <button
+                  onClick={() => setEditOpen(prev => !prev)}
+                  className="flex items-center gap-1.5 text-sm font-medium text-slate-500 border border-slate-200 hover:border-slate-300 px-3 py-1.5 rounded-full transition-all duration-300 cursor-pointer hover:border-sky-200 hover:bg-sky-50 hover:text-sky-600"
+                >
+                  <HiOutlinePencil className="h-3.5 w-3.5" />
+                  {editOpen ? 'Close' : 'Edit profile'}
                 </button>
               )}
             </div>
           </div>
 
-          {/* Stats row */}
+          {isOwner && editOpen && (
+            <EditProfileForm
+              user={profileUser}
+              onSave={handleSaveProfile}
+              onCancel={() => setEditOpen(false)}
+            />
+          )}
+
           <div className="grid grid-cols-3 gap-3 mt-7">
-            <StatCard label="Pins"    value={userPins.length}                />
-            <StatCard label="Friends" value={profileUser.friends?.length ?? 0} />
-            <StatCard label="Joined"  value="2024"                           />
+            <StatCard label="Pins"      value={userPins.length} />
+            <StatCard
+              label="Followers"
+              value={followStats.followersCount}
+              onClick={() => navigate(`/profile/${userId}/followers`)}
+            />
+            <StatCard
+              label="Following"
+              value={followStats.followingCount}
+              onClick={() => navigate(`/profile/${userId}/following`)}
+            />
           </div>
         </div>
       </div>
+
+      {/* ── No bio prompt ── */}
+      {isOwner && !profileUser.bio && !editOpen && (
+        <SectionCard title="Bio" icon={HiOutlineAnnotation}>
+          <div className="flex flex-col items-center justify-center py-6 text-slate-400 gap-2">
+            <HiOutlineAnnotation className="h-8 w-8 text-slate-200" />
+            <p className="text-sm">You haven't added a bio yet.</p>
+            <button onClick={() => setEditOpen(true)}
+              className="text-xs font-semibold text-sky-500 hover:underline mt-1">
+              Add one in Edit Profile
+            </button>
+          </div>
+        </SectionCard>
+      )}
 
       {/* ── Interests ── */}
       {profileUser.interests?.length > 0 && (
@@ -299,19 +517,61 @@ const UserProfile = () => {
         </SectionCard>
       )}
 
-      {/* ── Pins ── */}
-      <SectionCard title={`${firstName}'s Pins (${userPins.length})`} icon={HiOutlinePhotograph}>
-        {userPins.length > 0 ? (
-          <PinGrid pins={userPins} />
-        ) : (
-          <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-            <HiOutlinePhotograph className="h-12 w-12 mb-3 text-slate-200" />
-            <p className="text-sm">No pins yet</p>
-            <p className="text-xs text-slate-300 mt-1">{firstName} hasn't posted anything yet.</p>
-          </div>
-        )}
-      </SectionCard>
+      {/* ── Tabbed content section ── */}
+      <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
 
+        {/* Tab bar */}
+        <ProfileTabs
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          isOwner={isOwner}
+        />
+
+        {/* Tab panels */}
+        <div className="px-6 py-6">
+
+          {/* Pins tab */}
+          {activeTab === 'pins' && (
+            userPins.length > 0 ? (
+              <PinGrid
+                pins={userPins}
+                showOwnerActions={isOwner}
+                onEdit={(pin) => navigate(`/pins/edit/${pin.id}`)}
+                onDelete={handleDelete}
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+                <HiOutlinePhotograph className="h-12 w-12 mb-3 text-slate-200" />
+                <p className="text-sm">No pins yet</p>
+                <p className="text-xs text-slate-300 mt-1">{firstName} hasn't posted anything yet.</p>
+              </div>
+            )
+          )}
+
+          {/* Saved tab — owner only */}
+          {activeTab === 'saved' && isOwner && (
+            <SavedPins currentUserId={currentUser?.id} />
+          )}
+
+          {/* Albums tab */}
+          {activeTab === 'albums' && (
+            <Albums
+              profileUserId={profileUser.id}
+              currentUserId={currentUser?.id}
+              userPins={userPins}
+            />
+          )}
+
+        </div>
+      </div>
+
+      <ConfirmDialog
+        isOpen={dialogOpen}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => { setDialogOpen(false); setPinToDelete(null); }}
+        title="Delete this pin?"
+        description="This pin and all its comments will be permanently removed."
+      />
     </div>
   );
 };

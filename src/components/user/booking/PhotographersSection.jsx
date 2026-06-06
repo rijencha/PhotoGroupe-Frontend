@@ -50,30 +50,8 @@ const PhotographersSection = () => {
   const navigate = useNavigate();
   const [bookingTarget, setBookingTarget] = useState(null);
   return (
-    <section id="photographers" className="bg-slate-50 py-20">
+    <section id="photographers" className="bg-slate-50">
       <div className="container mx-auto px-4 md:px-6">
-
-        {/* Heading */}
-        {/* <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-12 text-center"
-        >
-          <h2 className="mb-3 text-4xl font-extrabold text-slate-800 md:text-5xl">
-            Top{" "}
-            <span className="text-sky-500">Photographers</span>
-          </h2>
-          <p className="text-lg text-slate-500">
-            Book talented photographers for your next project or event
-          </p>
-          <Button
-          onClick={() => window.location.href = "/photographers"}
-          className="px-6 py-2"
-        >
-          View All Photographers
-        </Button>
-        </motion.div> */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -103,58 +81,69 @@ const PhotographersSection = () => {
         {/* Cards Grid */}
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {photographers.map((photographer, index) => (
-            <motion.div
+           <motion.div
               key={photographer.name}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
-              className="group rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:border-sky-300 hover:shadow-md"
+              className="group rounded-xl border border-slate-200 bg-white overflow-hidden transition-all duration-300 hover:border-sky-400 hover:shadow-md"
             >
-              {/* Avatar + Name */}
-              <div className="mb-4 flex items-center gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-sky-500 text-lg font-bold text-white">
-                  {photographer.avatar}
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-800">
-                    {photographer.name}
-                  </h3>
-                  <p className="text-sm font-medium text-sky-500">
-                    {photographer.specialty}
-                  </p>
-                </div>
-                <button
+              {/* 6-pin grid */}
+              <div className="grid grid-cols-3 grid-rows-2 gap-0.5 bg-slate-100">
+                {(photographer.pins ?? Array(6).fill(null)).slice(0, 6).map((pin, i) => (
+                  <div key={i} className="h-14 bg-slate-200 overflow-hidden">
+                    {pin?.imageUrl
+                      ? <img src={pin.imageUrl} alt="" className="w-full h-full object-cover" />
+                      : <div className="w-full h-full bg-slate-200" />
+                    }
+                  </div>
+                ))}
+              </div>
+
+              {/* Body */}
+              <div className="px-3 pb-3">
+                {/* Square avatar — overlaps the grid */}
+                <div
                   onClick={() => navigate(`/Lists/${photographer.id}`)}
-                  className="p-0 bg-transparent border-none"
-                  title="View Profile"
+                  className="cursor-pointer"
                 >
-                  <Eye className="h-5 w-5 text-slate-600 transition hover:text-sky-600" />
-                </button>
-              </div>
-
-              {/* Info */}
-              <div className="mb-5 space-y-2">
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
-                  {photographer.location}
+                <div className="relative -mt-6 mb-2.5">
+                  <div className="w-12 h-12 rounded-md border-2 border-white bg-sky-100 text-sky-700 flex items-center justify-center font-semibold text-sm overflow-hidden">
+                    {photographer.avatarUrl
+                      ? <img src={photographer.avatarUrl} className="w-full h-full object-cover" alt={photographer.name} />
+                      : photographer.avatar
+                    }
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <Star className="h-4 w-4 shrink-0 fill-sky-400 text-sky-400" />
-                  <span className="font-semibold text-slate-700">{photographer.rating}</span>
-                  <span>({photographer.reviews} reviews)</span>
-                </div>
-              </div>
 
-              {/* Price & Book */}
-              <div className="flex items-center justify-between">
-                <span className="text-xl font-extrabold text-slate-800">
-                  {photographer.price}
-                </span>
-                <Button size="sm" onClick={() => setBookingTarget(photographer)}>
-                  <Calendar />
-                  Book Now
-                </Button>
+                <p className="font-semibold text-slate-800 text-[15px] mb-0.5">{photographer.name}</p>
+              </div>
+                
+                <p className="text-xs text-slate-500 mb-2">{photographer.specialty}</p>
+
+                {/* Stats row */}
+                <div className="flex items-center gap-3 text-xs text-slate-500 mb-2 flex-wrap">
+                  <span className="flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5 fill-sky-400 text-sky-400" />
+                    <strong className="text-slate-700">{photographer.rating}</strong>
+                  </span>
+                  <span>{photographer.reviews} reviews</span>
+                  <span>·</span>
+                  <span>{photographer.followers ?? 0} followers</span>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1 text-xs text-slate-400">
+                    <MapPin className="w-3.5 h-3.5" />
+                    {photographer.location}
+                  </span>
+                  <Button size="sm" onClick={() => setBookingTarget(photographer)}>
+                    <Calendar className="w-3.5 h-3.5" />
+                    Book now
+                  </Button>
+                </div>
               </div>
             </motion.div>
           ))}

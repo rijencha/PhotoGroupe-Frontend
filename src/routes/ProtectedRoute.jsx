@@ -1,21 +1,25 @@
-import React from 'react';
-import { Navigate } from 'react-router-dom';
+import React, { useContext } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import { ROLES } from '../constants/roles';
 
-const ProtectedRoute = ({ children, allowedRoles }) => {
-    const token = localStorage.getItem('AUTH_TOKEN');
-    const user = JSON.parse(localStorage.getItem('CURRENT_USER') || 'null');
+const ProtectedRoute = ({ children, roles = [] }) => {
+  const { currentUser } = useContext(AuthContext);
+  const location = useLocation();
 
-    // Not logged in → go to auth
-    if (!token || !user) {
-        return <Navigate to="/auth" replace />;
-    }
+  console.log('ProtectedRoute check — currentUser:', currentUser, '| required roles:', roles);
 
-    // Logged in but wrong role → go to home
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
-        return <Navigate to="/" replace />;
-    }
+  if (!currentUser) {
+    console.log('→ No user, redirecting to /auth');
+    return <Navigate to="/auth" state={{ from: location }} replace />;
+  }
 
-    return children;
+  if (roles.length > 0 && !roles.includes(currentUser.role)) {
+    console.log('→ Role mismatch. User role:', currentUser.role, '| needed:', roles);
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
 };
 
 export default ProtectedRoute;

@@ -16,7 +16,7 @@ const AdminHeader = () => {
         if (user) {
             const parsedUser = JSON.parse(user);
             // Ensure only an admin can see this header
-            if (parsedUser.role !== 'admin') {
+            if (parsedUser.role !== 'ADMIN' && parsedUser.role !== 'SUPER_ADMIN') {
                 navigate('/');
             } else {
                 setCurrentUser(parsedUser);
@@ -46,12 +46,20 @@ const AdminHeader = () => {
     };
 
     return (
-        <header className="bg-white shadow-sm">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex items-center justify-end h-16">
+        <header className="bg-slate-800 shadow-sm">
+            <div className="max-w-7xl mx-auto px-4 pb-2 sm:px-6 lg:px-8">
+                <div className="flex items-center justify-between h-16">
+                    <div>
+                        <h1 className="text-xl font-bold text-white">
+                            Admin Dashboard
+                        </h1>
+                        <p className="text-xs text-slate-300">
+                            Welcome back, {currentUser?.name || 'Admin'}! Here's a snapshot of your platform.
+                        </p>
+                    </div>
                     {currentUser && (
                         <div className="relative" ref={profileRef}>
-                            <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-2 text-slate-700 hover:text-sky-600">
+                            <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-2 text-white hover:text-sky-600">
                                 <HiOutlineUserCircle className="h-8 w-8" />
                                 <span className="font-medium">{currentUser.name}</span>
                             </button>

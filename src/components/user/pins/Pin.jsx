@@ -1,50 +1,159 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { HiOutlineUser } from 'react-icons/hi';
+import React, { useState, useEffect, useRef } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+    HiOutlineChatAlt2, HiOutlineHeart, HiOutlinePencil,
+    HiOutlineShare, HiOutlineUser, HiOutlineBookmark, HiOutlineX,
+} from 'react-icons/hi';
+import { HiOutlineTrash } from 'react-icons/hi2';
+import { sharePin, toggleSavePin } from '../../../services/pinFeed';
+import { getAllConversations, sendMessage } from '../../../services/chats';
+import ShareModal from './ShareModel';
 
-const Pin = ({ pin }) => {
-    // 1. Determine the display image URL
-    const displayImage = pin.imageUrls && pin.imageUrls.length > 0
-        ? pin.imageUrls[0]
-        : ''; // Default to an empty string if no image exists
 
-    // 2. DEBUG: Log the URL to the browser console
-    // Open your browser's developer tools (F12 or Ctrl+Shift+I) and check the "Console" tab.
-    console.log(`Rendering Pin ID: ${pin.id} with Image URL:`, displayImage);
+const Pin = ({
+    pin,
+    showSave = true,
+    showOwnerActions = false,
+    onEdit,
+    onDelete,
+    currentUserId
+}) => {
+    const navigate     = useNavigate();
+    const displayImage = pin.imageUrl ?? '';
 
-    // 3. DEBUG: Function to handle image loading errors
+    // ✅ Fix: use `pin.savedByCurrentUser` or `pin.saved` — match whatever your feed API returns
+    const [saved,       setSaved]       = useState(pin.savedByCurrentUser ?? pin.saved ?? false);
+    const [shareCount,  setShareCount]  = useState(pin.shareCount ?? 0);
+    const [sharing,     setSharing]     = useState(false);
+    const [saving,      setSaving]      = useState(false);
+    const [showShare,   setShowShare]   = useState(false);
+
     const handleImageError = (e) => {
-        console.error(`Failed to load image for Pin ID: ${pin.id}. URL:`, displayImage);
-        // You can replace the broken image with a placeholder
-        e.target.src = 'https://via.placeholder.com/400/ef4444/ffffff?text=Error'; 
+        e.target.src = 'https://via.placeholder.com/400/ef4444/ffffff?text=Error';
     };
 
-    // If there's no valid image URL, we can render a placeholder or nothing at all
-    if (!displayImage) {
-        console.warn(`Pin ID: ${pin.id} has no image URL. Not rendering pin.`);
-        return null; // Or return a placeholder component
-    }
+    const handleSave = async (e) => {
+        e.preventDefault();
+        if (saving) return;
+        setSaving(true);
+        setSaved(prev => !prev);                    // optimistic
+        try {
+            const res = await toggleSavePin(pin.id);
+            // ✅ Fix: use the `saved` field from the response to set correct state
+            if (typeof res?.saved === 'boolean') setSaved(res.saved);
+        } catch (err) {
+            setSaved(prev => !prev);                // revert on failure
+            console.error('Save failed:', err);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleShareClick = (e) => {
+        e.preventDefault();
+        setShowShare(true);
+    };
+
+    const handleShareSent = () => {
+        setShareCount(prev => prev + 1);
+    };
+
+    if (!displayImage) return null;
 
     return (
-        <div className="relative group break-inside-avoid mb-4">
-            <NavLink to={`/pin/${pin.id}`} className="block">
-                <img 
-                    src={displayImage} 
-                    alt={pin.title} 
-                    className="w-full object-cover rounded-lg bg-gray-200"
-                    onError={handleImageError} // Add the error handler here
+        <>
+            {showShare && (
+                <ShareModal
+                    pin={pin}
+                    currentUserId={currentUserId}
+                    onClose={() => setShowShare(false)}
+                    onSent={handleShareSent}
                 />
-                <div className="absolute inset-0 bg-transparent hover:bg-black/40 transition-all duration-300 rounded-lg flex items-end p-3">
-                     <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                         <h3 className="font-bold text-white text-sm truncate">{pin.title}</h3>
-                         <p className="text-xs text-slate-200 flex items-center gap-1">
-                            <HiOutlineUser />
-                            {pin.authorName}
-                         </p>
+            )}
+
+            <div className="relative group break-inside-avoid mb-4 overflow-hidden rounded-lg">
+                <NavLink to={`/pin/${pin.id}`} className="block relative">
+                    <img
+                        src={displayImage}
+                        alt={pin.title}
+                        className="w-full object-cover bg-gray-200 transition duration-300 group-hover:scale-105"
+                        onError={handleImageError}
+                    />
+
+                    {/* Hover overlay */}
+                    <div className="absolute inset-0 bg-transparent group-hover:bg-black/40 transition-all duration-300 flex flex-col justify-between p-3 rounded-lg">
+
+                        {/* TOP RIGHT ACTIONS */}
+                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition">
+
+                            {/* Share → opens modal */}
+                            <button
+                                onClick={handleShareClick}
+                                disabled={sharing}
+                                className="p-2 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 transition cursor-pointer disabled:opacity-60"
+                                title="Share"
+                            >
+                                <HiOutlineShare className="w-5 h-5 text-white" />
+                            </button>
+
+                            {/* Owner actions */}
+                            {showOwnerActions ? (
+                                <>
+                                    <button
+                                        onClick={(e) => { e.preventDefault(); navigate(`/pin/${pin.id}/edit`); }}
+                                        className="flex items-center justify-center w-9 h-9 rounded-full bg-black/40 text-white hover:bg-sky-500 transition-all duration-200 cursor-pointer"
+                                    >
+                                        <HiOutlinePencil className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                        onClick={(e) => { e.preventDefault(); onDelete?.(pin); }}
+                                        className="flex items-center justify-center w-9 h-9 rounded-full bg-black/40 hover:bg-red-500 text-white transition-all duration-200 cursor-pointer"
+                                    >
+                                        <HiOutlineTrash className="w-4 h-4" />
+                                    </button>
+                                </>
+                            ) : (
+                                showSave && (
+                                    <button
+                                        onClick={handleSave}
+                                        disabled={saving}
+                                        className={`p-2 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 transition cursor-pointer disabled:opacity-60
+                                            ${saved ? 'bg-sky-600 hover:bg-sky-700 text-white' : ''}`}
+                                    >
+                                        <HiOutlineBookmark className={`w-5 h-5 text-${saved ? 'fill-sky-700' : 'white'}`} />
+                                    </button>
+                                )
+                            )}
+                        </div>
+
+                        {/* BOTTOM SECTION */}
+                        <div className="w-full flex justify-between items-end opacity-0 group-hover:opacity-100 transition">
+                            <div className="flex-1 min-w-0 pr-3">
+                                <h3 className="font-bold text-white text-sm truncate">{pin.title}</h3>
+                                <p className="text-xs text-slate-200 flex items-center gap-1">
+                                    <HiOutlineUser />
+                                    {pin.authorName}
+                                </p>
+                            </div>
+                            <div className="flex items-center justify-end gap-2 text-white text-xs shrink-0">
+                                <div className="flex items-center gap-1 min-w-0">
+                                    <HiOutlineHeart className="w-4 h-4" />
+                                    <span>{pin.likeCount ?? 0}</span>
+                                </div>
+                                <div className="flex items-center gap-1 min-w-0">
+                                    <HiOutlineChatAlt2 className="w-4 h-4" />
+                                    <span>{pin.commentCount ?? 0}</span>
+                                </div>
+                                <div className="flex items-center gap-1 min-w-0">
+                                    <HiOutlineShare className="w-4 h-4" />
+                                    <span>{shareCount}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </NavLink>
-        </div>
+                </NavLink>
+            </div>
+        </>
     );
 };
 
