@@ -197,12 +197,12 @@ const Dashboard = () => {
     return (
         <div className="space-y-6">
 
-            {/* <div>
-                <h1 className="text-2xl font-bold text-slate-800">Admin Dashboard</h1>
-                <p className="mt-1 text-sm text-slate-500">
+            <div>
+                <h1 className="text-2xl font-semibold text-slate-700">Overview</h1>
+                {/* <p className="mt-1 text-sm text-slate-500">
                     Welcome back, Admin! Here's a snapshot of your platform.
-                </p>
-            </div> */}
+                </p> */}
+            </div>
 
             {error && (
                 <div className="flex items-center gap-3 px-4 py-3 bg-rose-50 border border-rose-100 rounded-xl text-sm text-rose-600">
@@ -230,7 +230,7 @@ const Dashboard = () => {
             </div>
 
             <div>
-                <h2 className="text-lg font-semibold text-slate-700 mb-4">Analytics</h2>
+                <h2 className="text-2xl font-semibold text-slate-700 mb-4">Analytics</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <UserGrowthChart   data={userGrowth}   loading={loading} />
                     <BookingTrendChart data={bookings}     loading={loading} />

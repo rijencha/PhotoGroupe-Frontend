@@ -4,7 +4,7 @@ import { createPins } from '../../../services/pinFeed';
 import { getAllCategories } from '../../../services/category';
 import { useNavigate } from 'react-router-dom';
 
-const CreatePin = ({ onPinCreated, onClose }) => {
+const CreatePin = ({ onPinCreated, onClose, initialCategoryId = null }) => {
   const navigate = useNavigate();
   const fileRef  = useRef(null);
 
@@ -13,7 +13,7 @@ const CreatePin = ({ onPinCreated, onClose }) => {
   const [title, setTitle]             = useState('');
   const [description, setDescription] = useState('');
   const [tags, setTags]               = useState('');
-  const [categoryId, setCategoryId]   = useState('');
+  const [categoryId, setCategoryId]   = useState(initialCategoryId != null ? String(initialCategoryId) : '');
   const [categories, setCategories]   = useState([]);
   const [catLoading, setCatLoading]   = useState(true);
   const [submitting, setSubmitting]   = useState(false);
@@ -22,9 +22,18 @@ const CreatePin = ({ onPinCreated, onClose }) => {
 
   useEffect(() => {
     getAllCategories()
-      .then(setCategories)
+      .then((cats) => {
+        setCategories(cats);
+        // If an initial category was requested but not yet selected (e.g. state
+        // set before categories finished loading), make sure it's applied once
+        // the list is available.
+        if (initialCategoryId != null && !categoryId) {
+          setCategoryId(String(initialCategoryId));
+        }
+      })
       .catch(console.error)
       .finally(() => setCatLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleImageChange = (file) => {

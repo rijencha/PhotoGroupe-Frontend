@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     HiOutlineArrowLeft,
     HiOutlinePhotograph,
@@ -169,6 +169,9 @@ const PreviewModal = ({ pin, onClose }) => {
 const PhotographerPins = () => {
     const { photographerId  } = useParams();
     const navigate = useNavigate();
+     const location = useLocation();
+
+    const isUserContext = location.pathname.startsWith('/admin/users/');
 
     const [pins, setPins]           = useState([]);
     const [loading, setLoading]     = useState(true);
@@ -270,8 +273,14 @@ const PhotographerPins = () => {
                     <HiOutlineArrowLeft className="w-5 h-5" />
                 </button>
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Photographer Pins</h1>
-                    <p className="text-sm text-slate-500 mt-0.5">Manage and moderate this photographer's uploads.</p>
+                    <h1 className="text-2xl font-bold text-slate-800">
+                        {isUserContext ? 'User Pins' : 'Photographer Pins'}
+                    </h1>
+                    <p className="text-sm text-slate-500 mt-0.5">
+                        {isUserContext
+                            ? "Manage and moderate this user's uploads."
+                            : "Manage and moderate this photographer's uploads."}
+                    </p>
                 </div>
             </div>
 

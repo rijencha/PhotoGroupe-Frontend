@@ -1,14 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { getPinById, getShareCount, togglePinLike, toggleSavePin } from '../../services/pinFeed';
-import { getRelatedPins } from '../../services/pins';
+import { getPinById, getShareCount, togglePinLike, toggleSavePin, getRelatedPins, downloadPin } from '../../services/pinFeed';
+import {
+  excludePin,
+  excludeCategory,
+  restrictUser,
+  unrestrictUser,
+  getRestrictionsOn,
+  RESTRICTION_TYPES,
+} from '../../services/restrictService'; // ← adjust to actual filename
 import PinActions from '../../components/user/pins/PinActions';
 import PinGrid from '../../components/user/pins/PinGrid';
 import {
   HiOutlineArrowLeft, HiOutlineChatAlt2, HiOutlineHeart, HiPencil,
   HiOutlineDownload, HiOutlineShare, HiOutlineBookmark, HiBookmark,
-  HiHeart,
-  HiOutlineSave,
+  HiHeart, HiOutlineDotsVertical, HiOutlineBan, HiBan,
 } from 'react-icons/hi';
 import ShareModal from '../../components/user/pins/ShareModel';
 
@@ -23,9 +29,9 @@ const getInitials = (name = '') =>
   name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 
 const roleBadgeClass = {
-  ADMIN:     'bg-amber-100 text-amber-800',
-  MODERATOR: 'bg-purple-100 text-purple-800',
-  USER:      'bg-sky-100 text-sky-800',
+  ADMIN:     'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+  MODERATOR: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+  USER:      'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
 };
 
 const PinDetail = () => {
@@ -46,7 +52,17 @@ const PinDetail = () => {
   const [showShare, setShowShare] = useState(false);
   const [shareCount, setShareCount] = useState(0);
   const [saveCount, setSaveCount] = useState(0);
+  const [downloadCount, setDownloadCount] = useState(0);
   const commentsRef = useRef(null);
+
+  // ── Not-interested menu ──────────────────────────────────────────────────
+  const [showNotInterestedMenu, setShowNotInterestedMenu] = useState(false);
+  const [notInterestedLoading, setNotInterestedLoading] = useState(false);
+  const [notInterestedDone, setNotInterestedDone] = useState(false); // pin/category just excluded
+
+  // ── Comment restriction on this pin's author ─────────────────────────────
+  const [commentsRestricted, setCommentsRestricted] = useState(false);
+  const [restrictLoading, setRestrictLoading] = useState(false);
 
   useEffect(() => {
     const fetchPinData = async () => {
@@ -59,16 +75,35 @@ const PinDetail = () => {
         setLiked(pinData.likedByCurrentUser ?? false);
 
         const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
-        setIsAuthor(currentUser && pinData.authorId === currentUser.id);
+        const authorIsMe = currentUser && pinData.authorId === currentUser.id;
+        setIsAuthor(authorIsMe);
 
-        // Check if this pin is already saved
         setShareCount(pinData.shareCount ?? 0);
         setSaveCount(pinData.saveCount ?? 0);
+        setDownloadCount(pinData.downloadCount ?? 0);
         setIsSaved(
             pinData.savedByCurrentUser ??
             pinData.saved ??
             false
         );
+
+        // Check if we've already restricted this author from commenting toward us
+        if (!authorIsMe) {
+          try {
+            const restrictions = await getRestrictionsOn(pinData.authorId);
+            const types = restrictions?.restrictedTypes ?? [];
+            setCommentsRestricted(types.includes(RESTRICTION_TYPES.COMMENT));
+          } catch (err) {
+            console.error('Failed to load restriction state', err);
+          }
+        }
+
+        try {
+          const related = await getRelatedPins(pinId);
+          setRelatedPins(related);
+        } catch (err) {
+          console.error('Failed to load related pins', err);
+        }
       } catch (err) {
         setError('Could not load pin details. It might have been deleted.');
         console.error(err);
@@ -83,6 +118,13 @@ const PinDetail = () => {
   // ── Download ──────────────────────────────────────────────────────────────
   const handleDownload = async () => {
     if (!pin?.imageUrl) return;
+
+    downloadPin(pin.id)
+    .then((res) => {
+      if (typeof res?.downloadCount === 'number') setDownloadCount(res.downloadCount);
+      else setDownloadCount((c) => c + 1);
+    })
+    .catch((err) => console.error('Failed to record download', err));
     try {
       const response = await fetch(pin.imageUrl);
       const blob = await response.blob();
@@ -95,7 +137,6 @@ const PinDetail = () => {
       a.remove();
       URL.revokeObjectURL(url);
     } catch {
-      // Fallback: open image in new tab if CORS blocks blob fetch
       window.open(pin.imageUrl, '_blank');
     }
   };
@@ -103,35 +144,29 @@ const PinDetail = () => {
   // ── Share ─────────────────────────────────────────────────────────────────
   const handleShare = () => {
     setShowShare(true);
-};
+  };
 
   const handleShareSent = async () => {
     try {
       const count = await getShareCount(pinId);
-       console.log('share count from backend:', count);
       setShareCount(count);
     } catch (err) {
       console.error('Failed to fetch share count', err);
-      setShareCount(prev => prev + 1); // optimistic increment if count fetch fails
+      setShareCount(prev => prev + 1);
     }
   };
 
   const handleLike = async () => {
     if (likeLoading) return;
     setLikeLoading(true);
-
-    // Optimistic update
     const wasLiked = liked;
     setLiked(!wasLiked);
     setLikeCount((c) => wasLiked ? c - 1 : c + 1);
-
     try {
       const data = await togglePinLike(pin.id);
-      // Sync with server truth if returned
       if (data?.likeCount !== undefined) setLikeCount(data.likeCount);
       if (data?.liked !== undefined) setLiked(data.liked);
     } catch (err) {
-      // Roll back on failure
       setLiked(wasLiked);
       setLikeCount((c) => wasLiked ? c + 1 : c - 1);
       console.error('Like failed:', err);
@@ -143,133 +178,204 @@ const PinDetail = () => {
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
     if (saving) return;
-
     const wasSaved = isSaved;
-
     setSaving(true);
-
-    setIsSaved(!wasSaved); // optimistic toggle
+    setIsSaved(!wasSaved);
     setSaveCount((c) => wasSaved ? c - 1 : c + 1);
-
     try {
         const res = await toggleSavePin(pin.id);
-
-        if (typeof res?.saved === 'boolean') {
-            setIsSaved(res.saved);
-        }
-
-        if (typeof res?.saveCount === 'number') {
-            setSaveCount(res.saveCount);
-        }
+        if (typeof res?.saved === 'boolean') setIsSaved(res.saved);
+        if (typeof res?.saveCount === 'number') setSaveCount(res.saveCount);
     } catch (err) {
         setIsSaved(prev => !prev);
         console.error(err);
     } finally {
         setSaving(false);
     }
-};
+  };
 
-  if (loading) return <p className="text-center py-12">Loading pin...</p>;
-  if (error)   return <p className="text-center text-red-500 py-12">{error}</p>;
-  if (!pin)    return <p className="text-center py-12">Pin not found.</p>;
+  // ── Not interested: pin ───────────────────────────────────────────────────
+  const handleNotInterestedPin = async () => {
+    if (notInterestedLoading) return;
+    setNotInterestedLoading(true);
+    try {
+      await excludePin(pin.id);
+      setNotInterestedDone(true);
+      setShowNotInterestedMenu(false);
+      // This pin should no longer surface in the viewer's feed — nothing more to do here
+    } catch (err) {
+      console.error('Failed to mark pin as not interested', err);
+    } finally {
+      setNotInterestedLoading(false);
+    }
+  };
+
+  // ── Not interested: category ─────────────────────────────────────────────
+  const handleNotInterestedCategory = async () => {
+    if (notInterestedLoading || !pin.categoryId) return;
+    setNotInterestedLoading(true);
+    try {
+      await excludeCategory(pin.categoryId);
+      setNotInterestedDone(true);
+      setShowNotInterestedMenu(false);
+    } catch (err) {
+      console.error('Failed to mark category as not interested', err);
+    } finally {
+      setNotInterestedLoading(false);
+    }
+  };
+
+  // ── Restrict / unrestrict comments from this author ──────────────────────
+  const handleToggleCommentRestriction = async () => {
+    if (restrictLoading) return;
+    setRestrictLoading(true);
+    const wasRestricted = commentsRestricted;
+    setCommentsRestricted(!wasRestricted); // optimistic
+    try {
+      if (wasRestricted) {
+        await unrestrictUser(pin.authorId, RESTRICTION_TYPES.COMMENT);
+      } else {
+        await restrictUser(pin.authorId, RESTRICTION_TYPES.COMMENT);
+      }
+    } catch (err) {
+      setCommentsRestricted(wasRestricted); // roll back
+      console.error('Failed to update comment restriction', err);
+    } finally {
+      setRestrictLoading(false);
+    }
+  };
+
+  if (loading) return <p className="text-center py-12 text-slate-600 dark:text-slate-300">Loading pin...</p>;
+  if (error)   return <p className="text-center text-red-500 dark:text-red-400 py-12">{error}</p>;
+  if (!pin)    return <p className="text-center py-12 text-slate-600 dark:text-slate-300">Pin not found.</p>;
 
   const tags = pin.tags ? pin.tags.split(',').map((t) => t.trim()).filter(Boolean) : [];
-  const roleBadge = roleBadgeClass[pin.authorRole] ?? 'bg-slate-100 text-slate-700';
+  const roleBadge = roleBadgeClass[pin.authorRole] ?? 'bg-sky-800 text-sky-100 dark:bg-sky-950 dark:text-sky-300';
 
   return (
     <div>
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-2 mb-6 text-slate-600 hover:text-slate-900 font-semibold"
+        className="flex items-center gap-2 mb-6 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold"
       >
         <HiOutlineArrowLeft /> Back
       </button>
 
-      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
+      {notInterestedDone && (
+        <div className="mb-4 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm px-4 py-2 rounded-md">
+          Got it — you'll see less content like this.
+        </div>
+      )}
 
-        {/* Left Column: Main Pin Details */}
-        <div className="lg:w-1/2 bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 lg:items-start">
 
-          {/* Image */}
+        <div className="w-full lg:w-[45%] bg-white dark:bg-black p-6 sm:p-8 rounded-md shadow-lg dark:shadow-black/40">
+
           {pin.imageUrl && (
             <div className="relative group mb-6">
               <img
                 src={pin.imageUrl}
                 alt={pin.title}
-                className="w-full max-h-[500px] object-contain rounded-2xl bg-slate-50"
+                className="w-full max-h-[500px] object-contain rounded-md bg-slate-50 dark:bg-slate-800"
               />
             </div>
           )}
 
-          {/* Title + edit + actions */}
-        <div className="flex justify-between items-start gap-4 mb-4">
-            <h1 className="text-3xl font-bold text-slate-800">{pin.title}</h1>
+          <div className="flex justify-between items-start gap-4 mb-4">
+            <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">{pin.title}</h1>
 
             <div className="flex items-center gap-2 flex-shrink-0">
 
-                {/* Download */}
                 <button
                 onClick={handleDownload}
                 title="Download image"
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-full transition"
+                className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 p-2 rounded-full transition"
                 >
                 <HiOutlineDownload className="h-5 w-5" />
                 </button>
 
-                {/* Share */}
                 <div className="relative">
                 <button
                     onClick={handleShare}
                     title="Share"
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-full transition"
+                    className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 p-2 rounded-full transition"
                 >
                     <HiOutlineShare className="h-5 w-5" />
                 </button>
                 {shareMsg && (
-                    <span className="absolute right-10 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
+                    <span className="absolute right-10 top-1/2 -translate-y-1/2 bg-slate-800 dark:bg-slate-700 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
                     {shareMsg}
                     </span>
                 )}
                 </div>
 
-                {/* Save */}
                 <button
                 onClick={handleSave}
                 title={isSaved ? 'Unsave' : 'Save'}
                 className={`p-2 rounded-full transition ${
                     isSaved
                     ? 'bg-sky-500 hover:bg-sky-600 text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
                 }`}
                 >
-                {isSaved ? <HiOutlineBookmark className="h-5 w-5" /> : <HiOutlineBookmark className="h-5 w-5" />}
+                <HiOutlineBookmark className="h-5 w-5" />
                 </button>
 
-                {/* Edit (author only) */}
                 {isAuthor && (
                 <Link
                     to={`/pin/${pin.id}/edit`}
-                    className="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-full"
+                    className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 p-2 rounded-full"
                 >
                     <HiPencil className="h-5 w-5" />
                 </Link>
                 )}
 
+                {/* "•••" not-interested menu — hidden for the pin's own author */}
+                {!isAuthor && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowNotInterestedMenu((v) => !v)}
+                      title="More options"
+                      className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 p-2 rounded-full transition"
+                    >
+                      <HiOutlineDotsVertical className="h-5 w-5" />
+                    </button>
+                    {showNotInterestedMenu && (
+                      <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md shadow-lg z-10 overflow-hidden">
+                        <button
+                          onClick={handleNotInterestedPin}
+                          disabled={notInterestedLoading}
+                          className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          Not interested in this pin
+                        </button>
+                        {pin.categoryId && (
+                          <button
+                            onClick={handleNotInterestedCategory}
+                            disabled={notInterestedLoading}
+                            className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border-t border-slate-100 dark:border-slate-800"
+                          >
+                            Not interested in {pin.categoryName || 'this category'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
             </div>
         </div>
 
-          {/* Description */}
           {pin.description && (
-            <p className="text-slate-700 leading-relaxed mb-4">{pin.description}</p>
+            <p className="text-slate-700 dark:text-slate-300 leading-relaxed mb-4">{pin.description}</p>
           )}
 
-          {/* Tags */}
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="bg-slate-100 text-slate-600 text-sm px-3 py-1 rounded-full"
+                  className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm px-3 py-1 rounded-full"
                 >
                   #{tag}
                 </span>
@@ -277,7 +383,7 @@ const PinDetail = () => {
             </div>
           )}
 
-          <hr className="border-slate-100 my-4" />
+          <hr className="border-slate-100 dark:border-slate-800 my-4" />
 
           {/* Author card */}
           <div className="flex items-center gap-3 mb-4">
@@ -289,7 +395,7 @@ const PinDetail = () => {
                   className="w-11 h-11 rounded-full object-cover"
                 />
               ) : (
-                <div className="w-11 h-11 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-semibold text-sm">
+                <div className="w-11 h-11 rounded-full bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-300 flex items-center justify-center font-semibold text-sm">
                   {getInitials(pin.authorName)}
                 </div>
               )}
@@ -297,55 +403,65 @@ const PinDetail = () => {
             <div className="flex-1 min-w-0">
               <Link
                 to={`/profile/${pin.authorId}`}
-                className="font-semibold text-slate-800 hover:underline block truncate"
+                className="font-semibold text-slate-800 dark:text-slate-100 hover:underline block truncate"
               >
                 {pin.authorName}
               </Link>
-              <p className="text-sm text-slate-500 truncate">@{pin.authorUsername}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 truncate">@{pin.authorUsername}</p>
             </div>
             {pin.authorRole === 'PHOTOGRAPHER' && (
               <span className={`text-xs font-semibold px-2 py-1 rounded-md flex-shrink-0 ${roleBadge}`}>
                 Photographer
               </span>
             )}
+
+            {/* Restrict this author from commenting toward you */}
+            {!isAuthor && (
+              <button
+                onClick={handleToggleCommentRestriction}
+                disabled={restrictLoading}
+                title={commentsRestricted ? 'Allow comments from this user again' : 'Stop this user from commenting on your posts'}
+                className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-md flex-shrink-0 transition disabled:opacity-50 ${
+                  commentsRestricted
+                    ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {commentsRestricted ? <HiBan className="h-4 w-4" /> : <HiOutlineBan className="h-4 w-4" />}
+                {commentsRestricted ? 'Restricted' : 'Restrict comments'}
+              </button>
+            )}
           </div>
 
-          {/* Stats */}
-          <div className="flex items-center gap-6 text-sm text-slate-500 mb-4">
-
-            {/* Likes — clickable */}
+          <div className="flex items-center gap-6 text-sm text-slate-500 dark:text-slate-400 mb-4">
             <button
               onClick={handleLike}
               disabled={likeLoading}
               className={`flex items-center gap-1 transition-colors disabled:opacity-60 ${
-                liked ? 'text-red-500' : 'text-slate-500 hover:text-red-400'
+                liked ? 'text-red-500' : 'text-slate-500 dark:text-slate-400 hover:text-red-400'
               }`}
             >
-              {liked
-                ? <HiHeart className="w-5 h-5" />
-                : <HiOutlineHeart className="w-5 h-5" />
-              }
-              <strong className={liked ? 'text-red-500' : 'text-slate-700'}>
+              {liked ? <HiHeart className="w-5 h-5" /> : <HiOutlineHeart className="w-5 h-5" />}
+              <strong className={liked ? 'text-red-500' : 'text-slate-700 dark:text-slate-200'}>
                 {likeCount}
               </strong>
               likes
             </button>
 
-            {/* Comments — unchanged */}
             <button
               onClick={() => commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="flex items-center gap-1 hover:text-slate-700 transition-colors"
+              className="flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
             >
               <HiOutlineChatAlt2 className="w-5 h-5" />
-              <strong className="text-slate-700">{pin.commentCount ?? 0}</strong> comments
+              <strong className="text-slate-700 dark:text-slate-200">{pin.commentCount ?? 0}</strong> comments
             </button>
              <div className="flex items-center gap-1">
                 <HiOutlineShare className="w-4 h-4" />
-                <strong className="text-slate-700">{shareCount}</strong> share
+                <strong className="text-slate-700 dark:text-slate-200">{shareCount}</strong> share
              </div>
              <div className="flex items-center gap-1">
                 <HiOutlineBookmark className="w-4 h-4" />
-                <strong className="text-slate-700">{saveCount}</strong> saved
+                <strong className="text-slate-700 dark:text-slate-200">{saveCount}</strong> saved
              </div>
 
             {pin.createdAt && (
@@ -356,13 +472,12 @@ const PinDetail = () => {
           <PinActions pin={pin} commentsRef={commentsRef} />
         </div>
 
-        {/* Right Column: Related Pins */}
-        <div className="lg:w-1/2">
-          <h2 className="text-2xl font-bold text-slate-800 mb-6">More like this</h2>
+        <div className="w-full lg:w-[50%] lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto scrollbar-hide scroll-smooth">
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 mb-6">More like this</h2>
           {relatedPins.length > 0 ? (
-            <PinGrid pins={relatedPins} />
+            <PinGrid pins={relatedPins} columns="related" maxCols={3}/>
           ) : (
-            <p className="text-slate-500 text-center bg-slate-50 p-8 rounded-lg">No related pins found.</p>
+            <p className="text-slate-500 dark:text-slate-400 text-center bg-slate-50 dark:bg-black p-8 rounded-lg">No related pins found.</p>
           )}
         </div>
           {showShare && (

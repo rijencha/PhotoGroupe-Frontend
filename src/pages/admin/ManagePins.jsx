@@ -12,7 +12,7 @@ import Pagination from '../../ui/Pagination';
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 
 const StatCard = ({ icon: Icon, iconColor, label, value }) => (
-  <div className="bg-white rounded-xl p-4 flex-1 min-w-[120px] shadow-md">
+  <div className="bg-white rounded-xl p-4 flex-1 min-w-[120px] hover:border-slate-200 hover:shadow-sm transition-all border border-slate-200">
     <div className="flex items-center gap-2 mb-1">
       <Icon className={`w-4 h-4 ${iconColor}`} />
       <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase">{label}</p>

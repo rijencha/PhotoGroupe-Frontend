@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
     HiOutlineChatAlt2, HiOutlineHeart, HiOutlinePencil,
     HiOutlineShare, HiOutlineUser, HiOutlineBookmark, HiOutlineX,
+    HiOutlineDownload,
 } from 'react-icons/hi';
 import { HiOutlineTrash } from 'react-icons/hi2';
-import { sharePin, toggleSavePin } from '../../../services/pinFeed';
+import { getShareCount, sharePin, toggleSavePin } from '../../../services/pinFeed';
 import { getAllConversations, sendMessage } from '../../../services/chats';
 import ShareModal from './ShareModel';
 
@@ -16,6 +17,8 @@ const Pin = ({
     showOwnerActions = false,
     onEdit,
     onDelete,
+    onDownload,
+    onRemoveFromAlbum,   // (pin) => void — shows a "remove from album" button when provided (album view only)
     currentUserId
 }) => {
     const navigate     = useNavigate();
@@ -27,6 +30,8 @@ const Pin = ({
     const [sharing,     setSharing]     = useState(false);
     const [saving,      setSaving]      = useState(false);
     const [showShare,   setShowShare]   = useState(false);
+    const [downloading, setDownloading] = useState(false);
+    const [removing,    setRemoving]    = useState(false);
 
     const handleImageError = (e) => {
         e.target.src = 'https://via.placeholder.com/400/ef4444/ffffff?text=Error';
@@ -54,8 +59,35 @@ const Pin = ({
         setShowShare(true);
     };
 
-    const handleShareSent = () => {
-        setShareCount(prev => prev + 1);
+    const handleShareSent = async () => {
+        try{
+            const count = await getShareCount(pin.id);
+            setShareCount(count);
+        }catch(err){
+            console.error('Share count failed to refresh:', err);
+        }
+    };
+
+    const handleDownloadClick = async (e) => {
+        e.preventDefault();
+        if (downloading || !onDownload) return;
+        setDownloading(true);
+        try {
+            await onDownload(pin);
+        } finally {
+            setDownloading(false);
+        }
+    };
+
+    const handleRemoveFromAlbumClick = async (e) => {
+        e.preventDefault();
+        if (removing || !onRemoveFromAlbum) return;
+        setRemoving(true);
+        try {
+            await onRemoveFromAlbum(pin);
+        } finally {
+            setRemoving(false);
+        }
     };
 
     if (!displayImage) return null;
@@ -86,6 +118,18 @@ const Pin = ({
                         {/* TOP RIGHT ACTIONS */}
                         <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition">
 
+                            {/* Download — shown whenever a handler is supplied (e.g. inside an album) */}
+                            {onDownload && (
+                                <button
+                                    onClick={handleDownloadClick}
+                                    disabled={downloading}
+                                    className="p-2 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 transition cursor-pointer disabled:opacity-60"
+                                    title="Download image"
+                                >
+                                    <HiOutlineDownload className="w-5 h-5 text-white" />
+                                </button>
+                            )}
+
                             {/* Share → opens modal */}
                             <button
                                 onClick={handleShareClick}
@@ -96,7 +140,7 @@ const Pin = ({
                                 <HiOutlineShare className="w-5 h-5 text-white" />
                             </button>
 
-                            {/* Owner actions */}
+                            {/* Owner actions (edit / delete the pin itself) */}
                             {showOwnerActions ? (
                                 <>
                                     <button
@@ -112,6 +156,16 @@ const Pin = ({
                                         <HiOutlineTrash className="w-4 h-4" />
                                     </button>
                                 </>
+                            ) : onRemoveFromAlbum ? (
+                                /* Album context: pull the pin out of this album (pin itself is untouched) */
+                                <button
+                                    onClick={handleRemoveFromAlbumClick}
+                                    disabled={removing}
+                                    title="Remove from album"
+                                    className="p-2 rounded-full bg-black/40 backdrop-blur-md hover:bg-red-500 transition cursor-pointer disabled:opacity-60"
+                                >
+                                    <HiOutlineX className="w-5 h-5 text-white" />
+                                </button>
                             ) : (
                                 showSave && (
                                     <button

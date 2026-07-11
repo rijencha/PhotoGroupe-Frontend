@@ -13,14 +13,27 @@ import {
     HiOutlineEye,
     HiOutlineChevronLeft,
     HiOutlineChevronRight,
+    HiOutlineTrash,
+    HiOutlineBan,
+    HiOutlineCheckCircle,
 } from 'react-icons/hi';
 import { getAllPhotographers } from '../../services/adminService';
 import { useNavigate } from 'react-router-dom';
-import { approvePhotographer, rejectPhotographer } from '../../services/admin';
+import { approvePhotographer, deleteUser, hardDeleteUser, rejectPhotographer } from '../../services/admin';
 
-// ─── Stat Card — ManagePins style ─────────────────────────────────────────────
+// ─── Current role (localStorage, same pattern as ManageUsers) ────────────────
+const getCurrentRole = () => {
+    try {
+        const stored = JSON.parse(localStorage.getItem('CURRENT_USER'));
+        return stored?.role ?? null;
+    } catch {
+        return null;
+    }
+};
+
+// ─── Stat Card ─────────────────────────────────────────────────────────────
 const StatCard = ({ icon: Icon, iconColor, label, value, loading }) => (
-    <div className="bg-white rounded-xl p-4 flex-1 min-w-[120px] shadow-md">
+    <div className="bg-white rounded-xl p-4 border border-slate-200 flex-1 min-w-[120px] hover:border-slate-200 hover:shadow-sm transition-all">
         <div className="flex items-center gap-2 mb-1">
             <Icon className={`w-4 h-4 ${iconColor}`} />
             <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase">{label}</p>
@@ -66,7 +79,7 @@ const Tab = ({ active, onClick, children, count }) => (
         onClick={onClick}
         className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all ${
             active
-                ? 'bg-slate-800 text-white shadow-sm'
+                ? 'bg-sky-600 text-white shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
         }`}
     >
@@ -80,7 +93,8 @@ const Tab = ({ active, onClick, children, count }) => (
 );
 
 // ─── Photographer Row ─────────────────────────────────────────────────────────
-const PhotographerRow = ({ p, onApprove, onReject, onView, navigate }) => {
+const PhotographerRow = ({ p, onApprove, onReject, onView, navigate, onSoftDelete, onHardDelete, isSuperAdmin, actingId }) => {
+    const status = p.verificationStatus ?? (p.verified ? 'APPROVED' : 'PENDING');
     return (
         <tr className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">
             <td className="px-4 py-3">
@@ -92,13 +106,13 @@ const PhotographerRow = ({ p, onApprove, onReject, onView, navigate }) => {
                         }
                     </div>
                     <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-800 truncate">{p.fullName}</p>
+                        <p className="text-sm font-semibold text-sky-800 truncate">{p.fullName}</p>
                         <p className="text-xs text-slate-400 truncate">@{p.username ?? p.actualUsername}</p>
                     </div>
                 </div>
             </td>
             <td className="px-4 py-3 text-xs text-slate-500 hidden md:table-cell truncate max-w-[160px]">{p.email}</td>
-            <td className="px-4 py-3"><StatusBadge status={p.verificationStatus ?? (p.verified ? 'APPROVED' : 'PENDING')} /></td>
+            <td className="px-4 py-3"><StatusBadge status={status} /></td>
             <td className="px-4 py-3 hidden lg:table-cell"><Stars rating={p.averageRating ?? 0} /></td>
             <td className="px-4 py-3 hidden lg:table-cell">
                 <div className="flex items-center gap-1 text-xs text-slate-600">
@@ -121,7 +135,7 @@ const PhotographerRow = ({ p, onApprove, onReject, onView, navigate }) => {
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer">
                         <HiOutlineEye className="w-4 h-4" />
                     </button>
-                    {(p.verificationStatus === 'PENDING' || !p.verified) && <>
+                    {status === 'PENDING' && <>
                         <button onClick={() => onApprove(p)} title="Approve"
                             className="p-1.5 rounded-lg text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 transition-all cursor-pointer">
                             <HiOutlineCheck className="w-4 h-4" />
@@ -131,6 +145,28 @@ const PhotographerRow = ({ p, onApprove, onReject, onView, navigate }) => {
                             <HiOutlineX className="w-4 h-4" />
                         </button>
                     </>}
+                    {(status === 'APPROVED' || status === 'REJECTED' || status === 'PENDING') && (
+                        <>
+                            <button
+                                onClick={() => onSoftDelete(p)}
+                                disabled={actingId === p.id}
+                                title="Ban (soft delete)"
+                                className="p-1.5 rounded-lg text-amber-500 hover:text-amber-700 hover:bg-amber-50 disabled:opacity-50 transition-all cursor-pointer"
+                            >
+                                <HiOutlineBan className="w-4 h-4" />
+                            </button>
+                            {isSuperAdmin && (
+                                <button
+                                    onClick={() => onHardDelete(p)}
+                                    disabled={actingId === p.id}
+                                    title="Permanently delete"
+                                    className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-50 transition-all cursor-pointer"
+                                >
+                                    <HiOutlineTrash className="w-4 h-4" />
+                                </button>
+                            )}
+                        </>
+                    )}
                 </div>
             </td>
         </tr>
@@ -141,18 +177,18 @@ const PhotographerRow = ({ p, onApprove, onReject, onView, navigate }) => {
 const Modal = ({ photographer: p, onClose, onApprove, onReject }) => {
     if (!p) return null;
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-dark-sm" onClick={onClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-sm" onClick={onClose}>
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-full bg-gradient-to-br from-sky-100 to-violet-100 flex items-center justify-center overflow-hidden">
                             {p.profilePicture
                                 ? <img src={p.profilePicture} alt={p.fullName} className="w-full h-full object-cover" />
-                                : <span className="text-lg font-bold text-slate-500">{p.fullName?.[0]?.toUpperCase()}</span>
+                                : <span className="text-lg font-bold text-sky-800">{p.fullName?.[0]?.toUpperCase()}</span>
                             }
                         </div>
                         <div>
-                            <p className="font-semibold text-slate-800">{p.fullName}</p>
+                            <p className="font-semibold text-sky-800">{p.fullName}</p>
                             <p className="text-xs text-slate-400">@{p.username ?? p.actualUsername}</p>
                         </div>
                     </div>
@@ -183,8 +219,7 @@ const Modal = ({ photographer: p, onClose, onApprove, onReject }) => {
                         <HiOutlinePhotograph className="w-4 h-4" /> View Portfolio
                     </a>
                 )}
-                {(p.verificationStatus === 'PENDING' || !p.verified) && (
-                    <div className="flex gap-3 pt-1">
+                {(p.verificationStatus ?? (p.verified ? 'APPROVED' : 'PENDING')) === 'PENDING' && (                    <div className="flex gap-3 pt-1">
                         <button onClick={() => { onApprove(p); onClose(); }}
                             className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold transition-all">
                             Approve
@@ -211,7 +246,17 @@ const ManagePhotographers = () => {
     const [search, setSearch]     = useState('');
     const [page, setPage]         = useState(0);
     const [selected, setSelected] = useState(null);
+    const [confirmTarget, setConfirmTarget] = useState(null); // { photographer, mode: 'soft' | 'hard' }
+    const [actingId, setActingId] = useState(null);
+    const [toast, setToast]       = useState('');
     const navigate = useNavigate();
+
+    const isSuperAdmin = getCurrentRole() === 'SUPER_ADMIN';
+
+    const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3000);
+    };
 
     useEffect(() => {
         const load = async () => {
@@ -257,6 +302,7 @@ const ManagePhotographers = () => {
         try {
             await approvePhotographer(p.id);
             setAll(prev => prev.map(x => x.id === p.id ? { ...x, verificationStatus: 'APPROVED', verified: true } : x));
+            showToast('Photographer approved.');
         } catch {
             setError('Failed to approve photographer.');
         }
@@ -266,8 +312,31 @@ const ManagePhotographers = () => {
         try {
             await rejectPhotographer(p.id);
             setAll(prev => prev.map(x => x.id === p.id ? { ...x, verificationStatus: 'REJECTED', verified: false } : x));
+            showToast('Photographer rejected.');
         } catch {
             setError('Failed to reject photographer.');
+        }
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!confirmTarget) return;
+        const { photographer: p, mode } = confirmTarget;
+        setConfirmTarget(null);
+        setActingId(p.id);
+        try {
+            if (mode === 'hard') {
+                await hardDeleteUser(p.id);
+                setAll(prev => prev.filter(x => x.id !== p.id));
+                showToast('Photographer permanently deleted.');
+            } else {
+                await deleteUser(p.id);
+                setAll(prev => prev.filter(x => x.id !== p.id));
+                showToast('Photographer account banned (soft deleted).');
+            }
+        } catch {
+            setError(`Failed to ${mode === 'hard' ? 'permanently delete' : 'ban'} photographer.`);
+        } finally {
+            setActingId(null);
         }
     };
 
@@ -279,14 +348,20 @@ const ManagePhotographers = () => {
             {/* Heading */}
             <div>
                 <h1 className="text-2xl font-bold text-slate-800">Manage Photographers</h1>
-                <p className="mt-1 text-sm text-slate-500">Review, approve, and manage photographer accounts.</p>
+                <p className="mt-1 text-sm text-slate-500">
+                    Review, approve, and manage photographer accounts.
+                    {!isSuperAdmin && ' Only a super admin can permanently delete an account.'}
+                </p>
             </div>
 
             {error && (
-                <div className="px-4 py-3 bg-rose-50 border border-rose-100 rounded-xl text-sm text-rose-600">{error}</div>
+                <div className="flex items-center gap-2 px-4 py-3 bg-rose-50 border border-rose-100 rounded-xl text-sm text-rose-600">
+                    <HiOutlineXCircle className="w-4 h-4 shrink-0" />
+                    {error}
+                </div>
             )}
 
-            {/* ── Overview — ManagePins style ── */}
+            {/* ── Overview ── */}
             <div className="flex flex-wrap gap-3">
                 <StatCard icon={HiOutlineCamera}      iconColor="text-sky-500"     label="Total"    value={counts.ALL}      loading={loading} />
                 <StatCard icon={HiOutlineShieldCheck} iconColor="text-emerald-500" label="Approved" value={counts.APPROVED}  loading={loading} />
@@ -294,7 +369,7 @@ const ManagePhotographers = () => {
                 <StatCard icon={HiOutlineXCircle}     iconColor="text-rose-500"    label="Rejected" value={counts.REJECTED}  loading={loading} />
             </div>
 
-            {/* ── Table card — unchanged from original ── */}
+            {/* ── Table card ── */}
             <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
 
                 {/* Toolbar */}
@@ -352,9 +427,13 @@ const ManagePhotographers = () => {
                                 <PhotographerRow key={p.id} p={p}
                                     onApprove={handleApprove}
                                     onReject={handleReject}
-                                    onView={setSelected} 
+                                    onView={setSelected}
                                     navigate={navigate}
-                                    />
+                                    onSoftDelete={(p) => setConfirmTarget({ photographer: p, mode: 'soft' })}
+                                    onHardDelete={(p) => setConfirmTarget({ photographer: p, mode: 'hard' })}
+                                    isSuperAdmin={isSuperAdmin}
+                                    actingId={actingId}
+                                />
                             ))}
                         </tbody>
                     </table>
@@ -395,6 +474,71 @@ const ManagePhotographers = () => {
                 onApprove={handleApprove}
                 onReject={handleReject}
             />
+
+            {/* Confirm delete/ban modal — same shape as ManageUsers */}
+            {confirmTarget && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-sm"
+                    onClick={() => setConfirmTarget(null)}
+                >
+                    <div
+                        className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-start justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${confirmTarget.mode === 'hard' ? 'bg-rose-50' : 'bg-amber-50'}`}>
+                                    {confirmTarget.mode === 'hard'
+                                        ? <HiOutlineTrash className="w-5 h-5 text-rose-500" />
+                                        : <HiOutlineBan className="w-5 h-5 text-amber-500" />
+                                    }
+                                </div>
+                                <div>
+                                    <p className="font-semibold text-slate-800">
+                                        {confirmTarget.mode === 'hard' ? 'Permanently delete photographer' : 'Ban this photographer'}
+                                    </p>
+                                    <p className="text-xs text-slate-400">
+                                        @{confirmTarget.photographer.username ?? confirmTarget.photographer.actualUsername}
+                                    </p>
+                                </div>
+                            </div>
+                            <button onClick={() => setConfirmTarget(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 transition-all">
+                                <HiOutlineX className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <p className="text-sm text-slate-500">
+                            {confirmTarget.mode === 'hard'
+                                ? 'This permanently removes the account and all associated data. This cannot be undone.'
+                                : 'This photographer will be immediately logged out and unable to sign in. Their account and data are preserved and can be restored later.'
+                            }
+                        </p>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => setConfirmTarget(null)}
+                                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-all"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleConfirmDelete}
+                                className={`flex-1 py-2.5 rounded-xl text-white text-sm font-semibold transition-all ${
+                                    confirmTarget.mode === 'hard' ? 'bg-rose-500 hover:bg-rose-600' : 'bg-amber-500 hover:bg-amber-600'
+                                }`}
+                            >
+                                {confirmTarget.mode === 'hard' ? 'Delete permanently' : 'Ban photographer'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Toast */}
+            {toast && (
+                <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-slate-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg">
+                    <HiOutlineCheckCircle className="w-4 h-4 text-emerald-400" />
+                    {toast}
+                </div>
+            )}
         </div>
     );
 };

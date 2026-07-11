@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { HiOutlineChatAlt2, HiOutlineSearch, HiOutlinePencil } from 'react-icons/hi';
 import { getAllConversations, getUserForChat } from '../../services/chats';
@@ -57,6 +57,7 @@ const Chat = () => {
         connectWebSocket(
             currentUser.id,
             (message) => {
+                bumpConversationToTopRef.current(message.senderId);
                 loadConversations();
                 incomingMessageRef.current?.(message);
 
@@ -116,6 +117,29 @@ const Chat = () => {
             setLoadingList(false);
         }
     };
+
+    const bumpConversationToTop = useCallback((otherId) => {
+    const nowIso = new Date().toISOString();
+        setConversations(prev => {
+            const exists = prev.some(c => String(c.otherUserId) === String(otherId));
+            if (exists) {
+                return prev.map(c =>
+                    String(c.otherUserId) === String(otherId)
+                        ? { ...c, lastMessageAt: nowIso }
+                        : c
+                );
+            }
+            return [...prev, {
+                id: activeConversationId,
+                otherUserId: otherId,
+                lastMessageAt: nowIso,
+                unreadCount: 0,
+            }];
+        });
+    }, [activeConversationId]);
+
+    const bumpConversationToTopRef = useRef(bumpConversationToTop);
+    useEffect(() => { bumpConversationToTopRef.current = bumpConversationToTop; }, [bumpConversationToTop]);
 
     useEffect(() => {
         if (!currentUser) return;
@@ -216,6 +240,14 @@ const Chat = () => {
         navigate('/messages', { replace: true });
     };
 
+    const setIncomingMessageHandler = useCallback((handler) => {
+        incomingMessageRef.current = handler;
+    }, []);
+
+    const setIncomingTypingHandler = useCallback((handler) => {
+        incomingTypingRef.current = handler;
+    }, []);
+
     const filtered = mergedList.filter(item =>
         item.name.toLowerCase().includes(search.toLowerCase())
     );
@@ -250,7 +282,7 @@ const Chat = () => {
 
             {/* ── Conversation List ── */}
             <div className={`flex-col border-r border-slate-100 bg-white flex-shrink-0 h-full ${
-                showPanel ? 'hidden md:flex md:w-[30%]' : 'flex w-full md:w-[30%]'
+                showPanel ? 'hidden md:flex md:w-[25%]' : 'flex w-full md:w-[25%]'
             }`}>
                 <div className="px-5 py-4 border-b border-slate-100 flex-shrink-0">
                     <div className="flex items-center justify-between mb-3">
@@ -343,10 +375,14 @@ const Chat = () => {
                         otherUser={activeUser}
                         conversationId={activeConversationId}
                         onBack={handleBack}
-                        onNewMessage={() => { loadConversations(); loadFollowedUsers(); }}
+                        onNewMessage={(userId) => {
+                            if (userId) bumpConversationToTop(userId);
+                            loadConversations();
+                            loadFollowedUsers();
+                        }}
                         onConversationCreated={(id) => setActiveConversationId(id)}
-                        onIncomingMessage={(handler) => { incomingMessageRef.current = handler; }}
-                        onIncomingTyping={(handler) => { incomingTypingRef.current = handler; }}
+                        onIncomingMessage={setIncomingMessageHandler}
+                        onIncomingTyping={setIncomingTypingHandler}
                     />
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400">

@@ -21,11 +21,14 @@ import {
     Coins,
     BarChart2,
     ArrowLeftRight,
+    GraduationCap,
+    LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { doLogout } from '../../services/auth';
 import { ROLES } from '../../constants/roles';
 import { canAccessPhotographerFeatures } from '../../lib/utils/permissions';
+import { HiOutlineBookmark } from 'react-icons/hi2';
 
 
 // ── Nav data ──────────────────────────────────────────────────────────────────
@@ -33,26 +36,30 @@ import { canAccessPhotographerFeatures } from '../../lib/utils/permissions';
 const mainNav = [
     { label: 'Home',     icon: HiOutlineHome,     to: '/',         end: true },
     { label: 'Explore',  icon: HiOutlineGlobeAlt,   to: '/explore' },
-    { label: 'Messages', icon: HiOutlineChatAlt2, to: '/messages' },
+    { label: 'Messages', icon: HiOutlineChatAlt2, to: '/messages',         badge: 2 },
 ];
 
 const dashboardItems = [
-    { label: 'Dashboard',    icon: LayoutDashboard, to: '/dashboard',              end: true },
+    { label: 'Overview',    icon: LayoutDashboard, to: '/dashboard',              end: true },
+    { label: 'Analytics',   icon: BarChart2,       to: '/dashboard/analytics' },
     { label: 'Bookings',    icon: CalendarDays,    to: '/dashboard/bookings',     badge: 3 },
     { label: 'Portfolio',   icon: Image,           to: '/dashboard/portfolio' },
     { label: 'Earnings',    icon: Coins,           to: '/dashboard/earnings' },
-    { label: 'Analytics',   icon: BarChart2,       to: '/dashboard/analytics' },
-    { label: 'Withdrawals', icon: ArrowLeftRight,  to: '/dashboard/withdrawals' },
+    { label: 'Workshop', icon: GraduationCap,  to: '/dashboard/workshops',    badge: 2 },
 ];
 
 const EASE = '380ms cubic-bezier(0.4,0,0.2,1)';
+
+// Shared icon color classes: gray-400 in dark mode by default, sky when active — matches Settings/Profile
+const iconColor = (isActive) =>
+    isActive ? 'text-sky-500 dark:text-sky-400' : 'text-slate-500 dark:text-gray-400';
 
 // ── Hamburger Icon ────────────────────────────────────────────────────────────
 
 const HamburgerIcon = ({ isOpen }) => (
     isOpen
-    ? <HiOutlineX className="h-6 w-6 shrink-0" />
-    : <HiOutlineMenu className="h-6 w-6 shrink-0" />
+    ? <HiOutlineMenu className="h-6 w-6 shrink-0 dark:text-gray-400" />
+    : <HiOutlineMenu className="h-6 w-6 shrink-0 dark:text-gray-400" />
 );
 
 // ── Tooltip ───────────────────────────────────────────────────────────────────
@@ -61,9 +68,9 @@ const Tooltip = ({ label, show, children }) => (
     <div className="relative group/tooltip flex w-full">
         {children}
         {show && (
-            <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-medium whitespace-nowrap opacity-0 group-hover/tooltip:opacity-100 transition-opacity duration-150 delay-100 z-50">
+            <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-2.5 py-1 rounded-lg bg-slate-800 dark:bg-gray-900 dark:border dark:border-gray-800 text-white text-xs font-medium whitespace-nowrap opacity-0 group-hover/tooltip:opacity-100 transition-opacity duration-150 delay-100 z-50">
                 {label}
-                <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-800" />
+                <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-800 dark:border-r-gray-900" />
             </div>
         )}
     </div>
@@ -77,14 +84,16 @@ const SidebarLink = ({ to, icon: Icon, label, badge, end, indent = false, showLa
             to={to}
             end={end}
             className={({ isActive }) =>
-                `relative flex items-center py-2.5 rounded-xl text-base font-medium transition-colors duration-150 w-full
-                 ${isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}
+                `relative flex items-center py-2.5 rounded-sm text-base font-medium transition-colors duration-150 w-full
+                 ${isActive
+                    ? 'bg-sky-50 text-sky-600 dark:bg-white/5 dark:text-sky-400'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100'}
                  ${showLabel ? (indent ? 'pl-8 pr-3 gap-3' : 'px-3 gap-3') : 'justify-center px-0 gap-0'}`
             }
         >
             {({ isActive }) => (
                 <>
-                    <Icon className={`h-6 w-6 shrink-0 ${isActive ? 'text-sky-500' : ''}`} />
+                    <Icon className={`h-6 w-6 shrink-0 ${iconColor(isActive)}`} />
 
                     <span
                         className="overflow-hidden whitespace-nowrap leading-none"
@@ -104,7 +113,7 @@ const SidebarLink = ({ to, icon: Icon, label, badge, end, indent = false, showLa
                     )}
 
                     {badge > 0 && !showLabel && (
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-sm" />
                     )}
                 </>
             )}
@@ -143,8 +152,10 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
 
     // Shared base classes for icon-row buttons
     const rowBase = (isActive = false) =>
-        `relative flex items-center py-2.5 rounded-xl text-base font-medium transition-colors duration-150 w-full
-         ${isActive ? 'bg-sky-50 text-sky-600' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}
+        `relative flex items-center py-2.5 rounded-sm text-base font-medium transition-colors duration-150 w-full cursor-pointer
+         ${isActive
+            ? 'bg-sky-50 text-sky-600 dark:bg-white/5 dark:text-sky-400'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100'}
          ${sidebarOpen ? 'px-3 gap-3' : 'justify-center px-0 gap-0'}`;
 
     const labelStyle = {
@@ -157,16 +168,16 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
 
     return (
         <div
-            className="flex flex-col h-full overflow-x-hidden overflow-y-auto scrollbar-hide"
-            style={{ padding: sidebarOpen ? '1rem 0.5rem' : '1rem 0.35rem', transition: `padding ${EASE}` }}
+            className="flex flex-col h-full overflow-x-hidden overflow-y-auto scrollbar-hide dark:bg-black"
+            style={{ padding: sidebarOpen ? '0.5rem' : '0.35rem', transition: `padding ${EASE}` }}
         >
             {/* ── Toggle button ── */}
-            <div className="mb-4">
+            <div>
                 <Tooltip label={sidebarOpen ? 'Collapse' : 'Expand'} show={!sidebarOpen}>
                     <button
                         onClick={onToggle}
                         aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-                        className={`${rowBase()} text-slate-500 hover:text-slate-900 active:scale-95 active:scale-95 focus:outline-none`}
+                        className={`${rowBase()} text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-gray-100 active:scale-95 focus:outline-none cursor-pointer`}
                     >
                         <HamburgerIcon isOpen={sidebarOpen} />
                         <span style={labelStyle}>Menu</span>
@@ -194,6 +205,14 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                         showLabel={sidebarOpen}
                     />
                 )}
+                {currentUser && (
+                <SidebarLink
+                    to="/bookings"
+                    icon={CalendarDays}
+                    label="My Bookings"
+                    showLabel={sidebarOpen}
+                />
+            )}
 
                 {/* ── Dashboard accordion (photographer only) ── */}
                 {isPhotographer && (
@@ -203,12 +222,12 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                                 onClick={handleDashboardClick}
                                 className={rowBase(isDashboardRoute)}
                             >
-                                <HiOutlineViewGrid className={`h-6 w-6 shrink-0 ${isDashboardRoute ? 'text-sky-500' : ''}`} />
+                                <HiOutlineViewGrid className={`h-6 w-6 shrink-0 ${iconColor(isDashboardRoute)}`} />
                                 <span style={labelStyle}>Dashboard</span>
                                 {sidebarOpen && (
                                     dashboardOpen
-                                        ? <HiOutlineChevronDown  className="h-4 w-4 shrink-0 ml-auto" />
-                                        : <HiOutlineChevronRight className="h-4 w-4 shrink-0 ml-auto" />
+                                        ? <HiOutlineChevronDown  className="h-4 w-4 shrink-0 ml-auto text-slate-500 dark:text-gray-400" />
+                                        : <HiOutlineChevronRight className="h-4 w-4 shrink-0 ml-auto text-slate-500 dark:text-gray-400" />
                                 )}
                             </button>
                         </Tooltip>
@@ -225,7 +244,7 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
             </nav>
             {/* Pending Approval Banner */}
             {showPendingBanner && sidebarOpen && (
-                <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-700 px-3 py-2 rounded-xl text-xs leading-relaxed">
+                <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-700 px-3 py-2 rounded-xl text-xs leading-relaxed dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-400">
                     Your photographer account is pending for admin approval.
                     You can still browse as a normal user.
                 </div>
@@ -233,7 +252,7 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
 
             {/* ── Account section ── */}
             <div className="mt-auto flex flex-col gap-1">
-                <div className="border-t border-slate-200 my-3" />
+                <div className="border-t border-slate-200 dark:border-gray-800 my-3" />
 
                 {/* Profile */}
                 {currentUser && (
@@ -244,13 +263,13 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                         >
                             {({ isActive }) => (
                                 <>
-                                    <HiOutlineUserCircle className={`h-6 w-6 shrink-0 ${isActive ? 'text-sky-500' : ''}`} />
+                                    <HiOutlineUserCircle className={`h-6 w-6 shrink-0 ${iconColor(isActive)}`} />
                                     <div
                                         className="flex flex-col leading-tight min-w-0"
                                         style={labelStyle}
                                     >
-                                        <span className="truncate">{currentUser.name?.split(' ')[0] ?? 'Profile'}</span>
-                                        <span className="text-[10px] text-slate-400 truncate">{currentUser.email}</span>
+                                        <span className="truncate dark:text-gray-100">{currentUser.name?.split(' ')[0] ?? 'Profile'}</span>
+                                        <span className="text-[10px] text-slate-400 dark:text-gray-500 truncate">{currentUser.email}</span>
                                     </div>
                                 </>
                             )}
@@ -266,7 +285,7 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                     >
                         {({ isActive }) => (
                             <>
-                                <HiOutlineCog className={`h-6 w-6 shrink-0 ${isActive ? 'text-sky-500' : ''}`} />
+                                <HiOutlineCog className={`h-6 w-6 shrink-0 ${iconColor(isActive)}`} />
                                 <span style={labelStyle}>Settings</span>
                             </>
                         )}
@@ -277,10 +296,10 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                 <Tooltip label="Logout" show={!sidebarOpen}>
                     <button
                         onClick={handleLogout}
-                        className={`relative flex items-center py-2.5 rounded-xl text-base font-medium transition-colors duration-150 w-full text-slate-600 hover:bg-red-50 hover:text-red-600
+                        className={`relative flex items-center py-2.5 rounded-sm text-base font-medium transition-colors duration-150 w-full text-slate-600 dark:text-gray-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400
                             ${sidebarOpen ? 'px-3 gap-3 text-left' : 'justify-center px-0 gap-0'}`}
                     >
-                        <HiOutlineLogout className="h-6 w-6 shrink-0" />
+                        <LogOut className="h-6 w-6 shrink-0" />
                         <span style={labelStyle}>Logout</span>
                     </button>
                 </Tooltip>

@@ -1,5 +1,6 @@
+// PinActions.jsx
 import React, { useState, useEffect, useRef } from 'react';
-import { HiCheck, HiDotsHorizontal, HiHeart, HiOutlineHeart, HiOutlinePaperAirplane, HiReply } from 'react-icons/hi';
+import { HiCheck, HiDotsHorizontal, HiHeart, HiOutlineHeart, HiOutlinePaperAirplane, HiReply, HiOutlineBan } from 'react-icons/hi';
 
 import {
   addCommentToPin,
@@ -9,6 +10,8 @@ import {
   replyToComment,
   updateCommentOnPin
 } from '../../../services/pinFeed';
+
+import { restrictUser, RESTRICTION_TYPES } from '../../../services/restrictService'; // ← adjust to actual filename
 
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString('en-US', {
@@ -22,8 +25,9 @@ const CommentNode = ({
   setEditingText, setEditingCommentId,
   openMenuId, setOpenMenuId,
   commentLikes, replyingToId, setReplyingToId,
-  replyText, setReplyText, replySubmitting,
-  menuRef, onUpdate, onDelete, onLike, onReply,
+  replyText, setReplyText, replySubmitting, replyError,
+  restrictingId,
+  menuRef, onUpdate, onDelete, onLike, onReply, onRestrictAuthor,
 }) => {
   const likeState = commentLikes[comment.id] ?? {
     liked: comment.likedByCurrentUser ?? false,
@@ -117,24 +121,29 @@ const CommentNode = ({
 
                 {/* Reply input */}
                 {replyingToId === comment.id && (
-                  <form onSubmit={(e) => onReply(e, comment.id)} className="flex gap-2 mt-2">
-                    <input
-                      type="text"
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && onReply(e, comment.id)}
-                      placeholder={`Reply to ${comment.authorUsername}…`}
-                      className="flex-1 text-xs px-3 py-1.5 border border-gray-200 rounded-full focus:outline-none focus:border-sky-300 bg-white"
-                      autoFocus
-                    />
-                    <button
-                      type="submit"
-                      disabled={replySubmitting || !replyText.trim()}
-                      className="text-xs bg-sky-500 text-white px-3 py-1.5 rounded-full hover:bg-sky-600 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors"
-                    >
-                      {replySubmitting ? '…' : 'Send'}
-                    </button>
-                  </form>
+                  <>
+                    <form onSubmit={(e) => onReply(e, comment.id)} className="flex gap-2 mt-2">
+                      <input
+                        type="text"
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && onReply(e, comment.id)}
+                        placeholder={`Reply to ${comment.authorUsername}…`}
+                        className="flex-1 text-xs px-3 py-1.5 border border-gray-200 rounded-full focus:outline-none focus:border-sky-300 bg-white"
+                        autoFocus
+                      />
+                      <button
+                        type="submit"
+                        disabled={replySubmitting || !replyText.trim()}
+                        className="text-xs bg-sky-500 text-white px-3 py-1.5 rounded-full hover:bg-sky-600 disabled:bg-slate-300 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {replySubmitting ? '…' : 'Send'}
+                      </button>
+                    </form>
+                    {replyError && (
+                      <p className="text-xs text-red-500 mt-1">{replyError}</p>
+                    )}
+                  </>
                 )}
               </>
             )}
@@ -151,7 +160,7 @@ const CommentNode = ({
               </button>
 
               {openMenuId === comment.id && (
-                <div className="absolute right-0 top-6 z-10 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-32 text-sm">
+                <div className="absolute right-0 top-6 z-10 bg-white border border-slate-200 rounded-xl shadow-lg py-1 w-40 text-sm">
                   {isOwner ? (
                     <>
                       <button
@@ -172,12 +181,22 @@ const CommentNode = ({
                       </button>
                     </>
                   ) : (
-                    <button
-                      onClick={() => { alert('Reported'); setOpenMenuId(null); }}
-                      className="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-50 transition-colors"
-                    >
-                      Report
-                    </button>
+                    <>
+                      <button
+                        onClick={() => { alert('Reported'); setOpenMenuId(null); }}
+                        className="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-50 transition-colors"
+                      >
+                        Report
+                      </button>
+                      <button
+                        onClick={() => onRestrictAuthor(comment.authorId)}
+                        disabled={restrictingId === comment.authorId}
+                        className="w-full text-left px-4 py-2 text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                      >
+                        <HiOutlineBan className="h-3.5 w-3.5" />
+                        {restrictingId === comment.authorId ? 'Restricting…' : 'Restrict comments'}
+                      </button>
+                    </>
                   )}
                 </div>
               )}
@@ -205,11 +224,14 @@ const CommentNode = ({
           replyText={replyText}
           setReplyText={setReplyText}
           replySubmitting={replySubmitting}
+          replyError={replyError}
+          restrictingId={restrictingId}
           menuRef={menuRef}
           onUpdate={onUpdate}
           onDelete={onDelete}
           onLike={onLike}
           onReply={onReply}
+          onRestrictAuthor={onRestrictAuthor}
         />
       ))}
     </div>
@@ -223,6 +245,7 @@ const PinActions = ({ pin, commentsRef }) => {
   const [commentsLoading, setCommentsLoading]   = useState(true);
   const [commentText, setCommentText]           = useState('');
   const [isSubmitting, setIsSubmitting]         = useState(false);
+  const [commentError, setCommentError]         = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingText, setEditingText]           = useState('');
   const [openMenuId, setOpenMenuId]             = useState(null);
@@ -230,6 +253,8 @@ const PinActions = ({ pin, commentsRef }) => {
   const [replyingToId, setReplyingToId]         = useState(null);
   const [replyText, setReplyText]               = useState('');
   const [replySubmitting, setReplySubmitting]   = useState(false);
+  const [replyError, setReplyError]             = useState('');
+  const [restrictingId, setRestrictingId]       = useState(null);
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -244,7 +269,6 @@ const PinActions = ({ pin, commentsRef }) => {
         const data = await getCommentsByPinId(pin.id);
         setComments(data);
 
-        // Seed like state from server for ALL comments + their replies
         const likeMap = {};
         const seedLikes = (list) => {
           list.forEach((c) => {
@@ -279,14 +303,15 @@ const PinActions = ({ pin, commentsRef }) => {
     e?.preventDefault();
     if (!commentText.trim() || !currentUser) return;
     setIsSubmitting(true);
+    setCommentError('');
     try {
       const newComment = await addCommentToPin(pin.id, commentText.trim());
-      // Backend returns CommentResponse with replies:[] already
       setComments((prev) => [...prev, { ...newComment, replies: newComment.replies ?? [] }]);
       setCommentLikes((prev) => ({ ...prev, [newComment.id]: { liked: false, count: 0 } }));
       setCommentText('');
     } catch (err) {
       console.error('Failed to add comment:', err);
+      setCommentError(err.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -297,7 +322,6 @@ const PinActions = ({ pin, commentsRef }) => {
     if (!editingText.trim()) return;
     try {
       const updated = await updateCommentOnPin(commentId, editingText);
-      // Update text in nested tree
       const updateInTree = (list) =>
         list.map((c) =>
           c.id === commentId
@@ -316,7 +340,6 @@ const PinActions = ({ pin, commentsRef }) => {
   const handleDeleteComment = async (commentId) => {
     try {
       await deleteCommentOnPin(pin.id, commentId);
-      // Remove from nested tree
       const removeFromTree = (list) =>
         list
           .filter((c) => c.id !== commentId)
@@ -356,9 +379,9 @@ const PinActions = ({ pin, commentsRef }) => {
     e.preventDefault();
     if (!replyText.trim() || !currentUser) return;
     setReplySubmitting(true);
+    setReplyError('');
     try {
       const newReply = await replyToComment(pin.id, parentCommentId, replyText.trim());
-      // Append reply into the correct parent's replies array in the tree
       const addReplyInTree = (list) =>
         list.map((c) =>
           c.id === parentCommentId
@@ -377,8 +400,25 @@ const PinActions = ({ pin, commentsRef }) => {
       setReplyingToId(null);
     } catch (err) {
       console.error('Failed to post reply:', err);
+      setReplyError(err.message);
     } finally {
       setReplySubmitting(false);
+    }
+  };
+
+  // ── Restrict comment author ──────────────────────────────────────────────
+  const handleRestrictAuthor = async (authorId) => {
+    if (restrictingId) return;
+    setRestrictingId(authorId);
+    try {
+      await restrictUser(authorId, RESTRICTION_TYPES.COMMENT);
+      // This author can no longer comment on any of your pins going forward.
+      // Their existing comment here is left as-is — restriction is forward-only.
+    } catch (err) {
+      console.error('Failed to restrict user from commenting:', err);
+    } finally {
+      setRestrictingId(null);
+      setOpenMenuId(null);
     }
   };
 
@@ -387,12 +427,14 @@ const PinActions = ({ pin, commentsRef }) => {
     setEditingText, setEditingCommentId,
     openMenuId, setOpenMenuId,
     commentLikes, replyingToId, setReplyingToId,
-    replyText, setReplyText, replySubmitting,
+    replyText, setReplyText, replySubmitting, replyError,
+    restrictingId,
     menuRef,
     onUpdate: handleUpdateComment,
     onDelete: handleDeleteComment,
     onLike:   handleToggleCommentLike,
     onReply:  handleReplySubmit,
+    onRestrictAuthor: handleRestrictAuthor,
   };
 
   return (
@@ -417,22 +459,27 @@ const PinActions = ({ pin, commentsRef }) => {
         </div>
 
         {/* Pinned input */}
-        <div className="border-t border-slate-300 p-3 bg-slate-100 flex gap-2">
-          <input
-            type="text"
-            value={commentText}
-            onChange={(e) => setCommentText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleCommentSubmit(e)}
-            placeholder="Add a comment..."
-            className="flex-1 text-sm px-4 py-2 border border-slate-300 rounded-full focus:outline-none focus:border-sky-300 bg-white"
-          />
-          <button
-            onClick={handleCommentSubmit}
-            disabled={isSubmitting || !commentText.trim()}
-            className="text-sky-500 hover:text-sky-600 disabled:text-slate-300 transition-colors"
-          >
-            <HiOutlinePaperAirplane className="h-5 w-5 rotate-90" />
-          </button>
+        <div className="border-t border-slate-300 p-3 bg-slate-100 flex flex-col gap-1">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleCommentSubmit(e)}
+              placeholder="Add a comment..."
+              className="flex-1 text-sm px-4 py-2 border border-slate-300 rounded-full focus:outline-none focus:border-sky-300 bg-white"
+            />
+            <button
+              onClick={handleCommentSubmit}
+              disabled={isSubmitting || !commentText.trim()}
+              className="text-sky-500 hover:text-sky-600 disabled:text-slate-300 transition-colors"
+            >
+              <HiOutlinePaperAirplane className="h-5 w-5 rotate-90" />
+            </button>
+          </div>
+          {commentError && (
+            <p className="text-xs text-red-500 px-2">{commentError}</p>
+          )}
         </div>
       </div>
     </div>

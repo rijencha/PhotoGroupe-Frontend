@@ -9,6 +9,7 @@ import { MdOutlineCamera, MdOutlinePerson } from 'react-icons/md';
 import { useAuth } from '../../../context/AuthContext';
 import { getUserById } from '../../../services/user';
 import logo from '../../../assets/PhotoGroupe Logo.png';
+import ForgotPassword from './ForgotPassword';
 
 const ROLES = [
     {
@@ -32,6 +33,102 @@ const REDIRECT_MAP = {
     SUPER_ADMIN:  '/admin/dashboard',
 };
 
+const PASSWORD_CHECKS = [
+  { id: 'len',  label: '8+ characters',    test: v => v.length >= 8 },
+  { id: 'up',   label: 'Uppercase letter', test: v => /[A-Z]/.test(v) },
+  { id: 'num',  label: 'Number',           test: v => /[0-9]/.test(v) },
+  { id: 'sym',  label: 'Special character',test: v => /[^A-Za-z0-9]/.test(v) },
+];
+
+function generateStrongPassword() {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghjkmnpqrstuvwxyz';
+  const nums  = '23456789';
+  const syms  = '!@#$%^&*-_+=?';
+  const all   = upper + lower + nums + syms;
+  let pw = upper[Math.floor(Math.random() * upper.length)]
+         + lower[Math.floor(Math.random() * lower.length)]
+         + nums[Math.floor(Math.random() * nums.length)]
+         + syms[Math.floor(Math.random() * syms.length)];
+  for (let i = 4; i < 14; i++) pw += all[Math.floor(Math.random() * all.length)];
+  return pw.split('').sort(() => Math.random() - 0.5).join('');
+}
+
+const STRENGTH_META = [
+  { label: 'Very weak', color: '#E24B4A' },
+  { label: 'Weak',      color: '#E24B4A' },
+  { label: 'Fair',      color: '#EF9F27' },
+  { label: 'Strong',    color: '#1D9E75' },
+  { label: 'Very strong', color: '#0F6E56' },
+];
+
+const PasswordStrength = ({ password, onSuggest }) => {
+  if (!password) return null;
+  const score = PASSWORD_CHECKS.filter(c => c.test(password)).length;
+  const meta  = STRENGTH_META[score];
+
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium" style={{ color: meta.color }}>
+          {meta.label}
+        </span>
+        <button
+          type="button"
+          onClick={onSuggest}
+          className="text-xs text-sky-500 hover:text-sky-600 underline underline-offset-2"
+        >
+          ✦ Suggest strong password
+        </button>
+      </div>
+      <div className="h-1 w-full rounded-full bg-gray-200 overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-300"
+          style={{ width: `${score * 25}%`, background: meta.color }}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+        {PASSWORD_CHECKS.map(({ id, label, test }) => {
+          const pass = test(password);
+          return (
+            <span key={id} className={`flex items-center gap-1 text-xs ${pass ? 'text-emerald-600' : 'text-gray-400'}`}>
+              {pass ? '✓' : '○'} {label}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+function getLoginErrorMessage(err) {
+    const status = err.status;
+    const backendMessage = (err.message ?? '').toLowerCase();
+
+    if (
+        status === 403 ||
+        backendMessage.includes('disabled') ||
+        backendMessage.includes('suspend') ||
+        backendMessage.includes('banned') ||
+        backendMessage.includes('deleted') ||
+        backendMessage.includes('locked')
+    ) {
+        return 'Your account has been suspended. Please contact an administrator for assistance.';
+    }
+
+    if (
+        status === 401 ||
+        backendMessage.includes('incorrect') ||
+        backendMessage.includes('invalid') ||
+        backendMessage.includes('unauthorized') ||
+        backendMessage.includes('bad credentials')
+    ) {
+        return 'Incorrect email or password. Please try again.';
+    }
+
+    return err.message || 'Something went wrong. Please try again.';
+}
+
 const AuthForm = ({ activeTab, onTabChange }) => {
     const [error, setError]               = useState('');
     const [loading, setLoading]           = useState(false);
@@ -39,6 +136,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
     const location                        = useLocation();
     const { login }                       = useAuth();
 
+    const [showForgot, setShowForgot] = useState(false);
     const isLoginView = activeTab ? activeTab === 'login' : !location.state?.signup;
 
     // Shared fields
@@ -74,14 +172,13 @@ const AuthForm = ({ activeTab, onTabChange }) => {
             const fullUser = await getUserById(user.id);
             login(fullUser);
 
-            // Unverified photographer → treat as regular user
             if (user.role === 'PHOTOGRAPHER' && !user.verified) {
                 navigate('/');
             } else {
                 navigate(REDIRECT_MAP[user.role] ?? '/');
             }
         } catch (err) {
-            setError(err.message);
+            setError(getLoginErrorMessage(err));
         } finally {
             setLoading(false);
         }
@@ -149,7 +246,14 @@ const AuthForm = ({ activeTab, onTabChange }) => {
         return 'Sign Up';
     };
 
+     if (showForgot) {
+        return <ForgotPassword onBack={() => setShowForgot(false)} />;
+    }
+
     // ── Render ────────────────────────────────────────────────────────────────
+    // NOTE: This component is intentionally excluded from the app's color theme —
+    // no `dark:` variants are used anywhere below, so it always renders light
+    // regardless of the `.dark` class toggled by ThemeProvider.
 
     return (
         <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
@@ -180,7 +284,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                                     id="name" type="text" required
                                     value={name} onChange={(e) => setName(e.target.value)}
                                     placeholder="John Doe"
-                                    className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                                    className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                                 />
                             </div>
                         </div>
@@ -195,7 +299,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                                     id="username" type="text" required
                                     value={username} onChange={(e) => setUsername(e.target.value)}
                                     placeholder="johndoe"
-                                    className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                                    className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                                 />
                             </div>
                         </div>
@@ -209,7 +313,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                                     id="phone" type="tel" required
                                     value={phone} onChange={(e) => setPhone(e.target.value)}
                                     placeholder="9800000000"
-                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                                 />
                             </div>
                         </div>
@@ -223,7 +327,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                                     id="location" type="text" required
                                     value={userLocation} onChange={(e) => setUserLocation(e.target.value)}
                                     placeholder="Kathmandu"
-                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                                    className="block w-full px-3 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                                 />
                             </div>
                         </div>
@@ -241,7 +345,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                             id="email" type="email" required
                             value={email} onChange={(e) => setEmail(e.target.value)}
                             placeholder="you@example.com"
-                            className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                            className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                         />
                     </div>
                 </div>
@@ -259,7 +363,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                             required
                             value={password} onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                            className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                         />
                         <button
                             type="button"
@@ -270,6 +374,28 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                         </button>
                     </div>
                 </div>
+                {!isLoginView && password && (
+                    <PasswordStrength
+                        password={password}
+                        onSuggest={() => {
+                            const pw = generateStrongPassword();
+                            setPassword(pw);
+                            setShowPassword(true);
+                        }}
+                    />
+                )}
+                {/* ── Forgot Password (login only) ── */}
+                {isLoginView && (
+                    <div className="text-right -mt-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowForgot(true)}
+                            className="text-sm text-sky-500 hover:text-sky-600 font-medium bg-transparent border-none cursor-pointer p-0"
+                        >
+                            Forgot password?
+                        </button>
+                    </div>
+                )}
 
                 {/* ── Register-only: Role Selection ── */}
                 {!isLoginView && (
@@ -309,7 +435,7 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                                 required                         // ← add this
                                 value={portfolio} onChange={(e) => setPortfolio(e.target.value)}
                                 placeholder="https://yourportfolio.com"
-                                className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-sky-500 focus:border-sky-500"
+                                className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-md text-slate-800 placeholder:text-gray-400 focus:outline-none focus:ring-sky-500 focus:border-sky-500"
                             />
                         </div>
                     </div>
@@ -356,17 +482,6 @@ const AuthForm = ({ activeTab, onTabChange }) => {
                     </svg>
                     Google
                     </button>
-
-                    {/* <button
-                    type="button"
-                    onClick={() => window.location.href = 'http://localhost:8080/oauth2/authorize/facebook'}
-                    className="flex items-center justify-center gap-2 w-full py-2 px-4 border border-gray-300 rounded-full text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors"
-                    >
-                    <svg className="h-5 w-5" viewBox="0 0 24 24">
-                        <path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                    </svg>
-                    Facebook
-                    </button> */}
                 </div>
                 </div>
             </form>

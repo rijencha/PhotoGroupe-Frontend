@@ -1,384 +1,459 @@
-import React, { useState } from 'react';
-import { Calendar, Clock, Camera, User, Mail, Phone, FileText, CheckCircle } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { createBooking } from "../../../services/booking";
+import { getPhotographerById, getSkillsByUserId } from "../../../services/user";
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const EVENT_TYPES = [
-  { id: 1, name: 'Wedding', desc: 'Full ceremony & reception' },
-  { id: 2, name: 'Birthday Party', desc: 'Milestone celebrations' },
-  { id: 3, name: 'Graduation', desc: 'Academic achievements' },
-  { id: 4, name: 'Engagement', desc: 'Engagement shoots & proposals' },
-  { id: 5, name: 'Corporate', desc: 'Events, headshots & branding' },
-  { id: 6, name: 'Baby Shower', desc: 'Maternity & newborn' },
-  { id: 7, name: 'Family Reunion', desc: 'Group & family portraits' },
-  { id: 8, name: 'Anniversary', desc: 'Couples & vow renewals' },
-  { id: 9, name: 'Other', desc: 'Custom / tell us more' },
+const STD_EVENT_TYPES = [
+  "WEDDING", "BIRTHDAY", "CORPORATE", "GRADUATION",
+  "ENGAGEMENT", "CONCERT", "SPORTS",
 ];
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const UNAVAILABLE = [3, 7, 14, 21, 22];
-const CURRENT_YEAR = new Date().getFullYear();
+function cap(str) {
+  if (!str) return "";
+  return str.charAt(0) + str.slice(1).toLowerCase();
+}
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+export default function BookingForm({ photographer, onSuccess, onCancel }) {
+  const [customTypes, setCustomTypes] = useState([]);
+  const [loadingSkills, setLoadingSkills] = useState(true);
 
-const buildCalendar = (year, month) => {
-    const today     = new Date();
-    const firstDay  = new Date(year, month, 1).getDay();
-    const daysCount = new Date(year, month + 1, 0).getDate();
-    const cells     = Array.from({ length: firstDay }, (_, i) => ({ key: `e${i}`, empty: true }));
+  const [selected, setSelected] = useState(null); // { value, kind: 'std'|'custom' }
+  const [customInput, setCustomInput] = useState("");
 
-    for (let d = 1; d <= daysCount; d++) {
-        const date    = new Date(year, month, d);
-        const isPast  = date < new Date(today.getFullYear(), today.getMonth(), today.getDate());
-        const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
-        cells.push({ key: `d${d}`, day: d, isPast, isUnavailable: UNAVAILABLE.includes(d), isToday });
-    }
-    return cells;
-};
+  const [form, setForm] = useState({
+    eventTitle: "",
+    eventDate: "",
+    eventTime: "",
+    location: "",
+    durationHours: "",
+    price: "",
+  });
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [success, setSuccess] = useState(false);
+  const [photographerData, setPhotographerData] = useState(photographer);
 
-const SectionTitle = ({ icon: Icon, title }) => (
-    <div className="flex items-center gap-2 mb-3">
-        <Icon className="h-4 w-4 text-sky-500" />
-        <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
-    </div>
-);
+  useEffect(() => {
+    if (!photographer?.id) return;
+    getPhotographerById(photographer.id)
+        .then(setPhotographerData)
+        .catch(() => {}); // fallback to passed prop
+    }, [photographer?.id]);
 
-const EventTypeCard = ({ event, selected, onSelect }) => (
-    <button type="button" onClick={() => onSelect(event)}
-        className={`w-full text-left rounded-xl border-2 p-3 transition-all ${
-            selected ? 'border-sky-500 bg-sky-50' : 'border-slate-100 bg-white hover:border-slate-300'
-        }`}>
-        <div className="text-2xl mb-1">{event.icon}</div>
-        <div className="text-sm font-semibold text-slate-700">{event.name}</div>
-        <div className="text-xs text-slate-400 mt-0.5">{event.desc}</div>
-    </button>
-);
+  useEffect(() => {
+    if (!photographer?.id) return;
+    setLoadingSkills(true);
+    getSkillsByUserId(photographer.id)
+      .then((skills) => {
+        const types = Array.isArray(skills)
+          ? skills
+              .map((s) =>
+                typeof s === "string"
+                  ? s.toUpperCase()
+                  : (s.customType || s.name || s.type || "").toUpperCase()
+              )
+              .filter(Boolean)
+          : [];
+        setCustomTypes(types);
+      })
+      .catch(() => setCustomTypes([]))
+      .finally(() => setLoadingSkills(false));
+  }, [photographer?.id]);
 
-const CalendarPicker = ({ year, month, selectedDate, onSelectDate, onChangeMonth, onChangeYear, onChangeYearSelect, error }) => {
-    const cells = buildCalendar(year, month);
-    return (
-        <div className="bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
-            {/* Year selector */}
-            <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs font-medium text-slate-500">Year:</span>
-                <input
-                    type="number"
-                    min={CURRENT_YEAR}
-                    max={CURRENT_YEAR + 10}
-                    value={year}
-                    onChange={e => {
-                    const val = parseInt(e.target.value);
-                    if (val >= CURRENT_YEAR && val <= CURRENT_YEAR + 10) onChangeYearSelect(val);
-                    }}
-                    className="w-24 px-2 py-1 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-sky-400 text-slate-700"
-                />
-                </div>
+  // Auto-close 2s after success
+  useEffect(() => {
+    if (!success) return;
+    const t = setTimeout(() => onCancel?.(), 2000);
+    return () => clearTimeout(t);
+  }, [success]);
 
-            {/* Month nav */}
-            <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-slate-700">{MONTHS[month]} {year}</span>
-                <div className="flex gap-1">
-                    <button type="button" onClick={() => onChangeMonth(-1)}
-                        className="px-2 py-1 rounded border border-slate-200 text-slate-400 hover:bg-slate-50 text-sm">←</button>
-                    <button type="button" onClick={() => onChangeMonth(1)}
-                        className="px-2 py-1 rounded border border-slate-200 text-slate-400 hover:bg-slate-50 text-sm">→</button>
-                </div>
-            </div>
+  if (!photographer?.id) return null;
 
-            {/* Day grid */}
-            <div className="grid grid-cols-7 gap-1">
-                {DAYS.map(d => (
-                    <div key={d} className="text-center text-xs text-slate-400 py-1 font-medium">{d}</div>
-                ))}
-                {cells.map(cell => {
-                    if (cell.empty) return <div key={cell.key} />;
-                    const isSelected = selectedDate?.day === cell.day && selectedDate?.month === month && selectedDate?.year === year;
-                    const disabled   = cell.isPast || cell.isUnavailable;
-                    return (
-                        <button key={cell.key} type="button"
-                            disabled={disabled}
-                            onClick={() => !disabled && onSelectDate({ day: cell.day, month, year })}
-                            className={`text-center text-sm py-2 rounded-lg transition-all select-none
-                                ${isSelected ? 'bg-sky-500 text-white font-medium' : ''}
-                                ${cell.isToday && !isSelected ? 'text-sky-500 font-semibold' : ''}
-                                ${disabled ? 'text-slate-200 line-through cursor-not-allowed' : ''}
-                                ${!disabled && !isSelected ? 'hover:bg-slate-100 cursor-pointer text-slate-700' : ''}
-                            `}>
-                            {cell.day}
-                        </button>
-                    );
-                })}
-            </div>
-            {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
-        </div>
+  function handleField(e) {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  }
+
+  function pick(value, kind) {
+    setSelected((prev) =>
+      prev?.value === value && prev?.kind === kind ? null : { value, kind }
     );
-};
+  }
 
-const TimeSlots = ({ selectedTime, onSelect, error }) => {
-   
-         const toInputVal = (t) => {
-            if (!t) return '';
-            const [time, period] = t.split(' ');
-            let [h, m] = time.split(':').map(Number);
-            if (period === 'PM' && h !== 12) h += 12;
-            if (period === 'AM' && h === 12) h = 0;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-        };
+  function addCustom() {
+    const val = customInput.trim().toUpperCase();
+    if (!val) return;
+    if (!customTypes.includes(val)) setCustomTypes((prev) => [...prev, val]);
+    setCustomInput("");
+    setSelected({ value: val, kind: "custom" });
+  }
 
-        // Convert "HH:MM" → "HH:MM AM/PM"
-        const toDisplay = (val) => {
-            if (!val) return null;
-            let [h, m] = val.split(':').map(Number);
-            const period = h >= 12 ? 'PM' : 'AM';
-            if (h > 12) h -= 12;
-            if (h === 0) h = 12;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
-        };
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setSubmitError(null);
 
-        return (
-            <div>
-            <div className="flex items-center gap-3">
+    if (!selected) {
+      setSubmitError("Please select an event type.");
+      return;
+    }
+
+    const payload = {
+      photographerId: photographerData.id,
+      eventTitle: form.eventTitle.trim(),
+      eventDate: form.eventDate && form.eventTime
+        ? `${form.eventDate}T${form.eventTime}`
+        : form.eventDate,
+      location: form.location.trim(),
+      durationHours: Number(form.durationHours),
+      price: Number(form.price),
+      ...(selected.kind === "std"
+        ? { eventType: selected.value }
+        : { customEventType: selected.value }),
+    };
+
+    setSubmitting(true);
+    try {
+      const result = await createBooking(payload);
+      setSuccess(true);
+      onSuccess?.(result);
+    } catch (err) {
+      setSubmitError(err.message || "Booking failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // ── Success screen ──────────────────────────────────────────────
+  if (success) {
+    return (
+      <div className="px-6 sm:px-10 pb-10 pt-6 font-sans">
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center gap-3">
+          <div className="mb-2">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="18" fill="#22c55e" />
+              <polyline
+                points="10,19 16,25 26,13"
+                stroke="#fff"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </svg>
+          </div>
+          <p className="m-0 text-lg font-semibold text-green-700 dark:text-green-400">
+            Booking request sent!
+          </p>
+          <p className="m-0 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            We've notified <strong>{photographerData.name ?? "the photographer"}</strong>.<br />
+            You'll get a confirmation once they accept.
+          </p>
+          <p className="mt-2 mb-0 text-xs text-slate-400 dark:text-slate-500">Closing in a moment…</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Form ────────────────────────────────────────────────────────
+  return (
+    <div className="px-6 sm:px-10 pb-10 pt-6 font-sans dark:bg-black">
+
+      {/* Photographer strip */}
+      <div className="flex items-center gap-3 mb-3.5">
+        {photographerData.avatarUrl ? (
+            <img src={photographerData.avatarUrl} alt={photographerData.name} className="w-[55px] h-[55px] rounded object-cover flex-shrink-0" />
+        ) : (
+            <div className="w-12 h-12 rounded-[10px] bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-300 font-semibold text-[15px] flex items-center justify-center flex-shrink-0">
+              {photographerData.avatar ?? "?"}
+            </div>
+        )}
+        <div>
+            <p className="m-0 font-semibold text-[15px] text-slate-900 dark:text-slate-100">{photographerData.name}</p>
+            <p className="mt-0.5 mb-0 text-[13px] text-slate-500 dark:text-slate-400">
+            ⭐ {photographerData.rating > 0 ? photographerData.rating.toFixed(1) : "—"} · {photographerData.reviews} reviews
+            </p>
+            {photographerData.address && (
+            <p className="mt-0.5 mb-0 text-[13px] text-slate-500 dark:text-slate-400">
+                📍 {photographerData.address}
+            </p>
+            )}
+        </div>
+    </div>
+
+      <div className="h-px bg-slate-100 dark:bg-slate-800 my-3.5" />
+
+      <form onSubmit={handleSubmit}>
+
+        {/* Event title */}
+        <Field label="Event title">
+          <input
+            name="eventTitle"
+            value={form.eventTitle}
+            onChange={handleField}
+            placeholder="e.g. Rai family wedding"
+            required
+            className="w-full box-border px-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+          />
+        </Field>
+
+        {/* Event type block */}
+        <div className="border border-slate-200 dark:border-slate-700 rounded-lg p-3.5 mb-4 bg-slate-50 dark:bg-slate-800/60">
+
+          <SectionLabel>Standard event types</SectionLabel>
+          <div className="flex flex-wrap gap-1.5 mb-1">
+            {STD_EVENT_TYPES.map((t) => (
+              <Chip
+                key={t}
+                label={cap(t)}
+                active={selected?.value === t && selected?.kind === "std"}
+                kind="std"
+                onClick={() => pick(t, "std")}
+              />
+            ))}
+          </div>
+
+          <div className="h-px bg-slate-100 dark:bg-slate-800 my-3" />
+
+          <SectionLabel>
+            {photographerData.name?.split(" ")[0] ?? "Photographer"}'s specializations
+          </SectionLabel>
+
+          {loadingSkills ? (
+            <div className="flex gap-1.5 mb-2">
+              {[90, 70, 110].map((w, i) => (
+                <div key={i} style={{ width: w }} className="h-7 rounded-full bg-slate-200 dark:bg-slate-700 animate-pulse" />
+              ))}
+            </div>
+          ) : customTypes.length === 0 ? (
+            <p className="text-[13px] text-slate-400 dark:text-slate-500 mb-2">No specializations yet — add one below.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5 mb-1">
+              {customTypes.map((t) => (
+                <Chip
+                  key={t}
+                  label={cap(t)}
+                  active={selected?.value === t && selected?.kind === "custom"}
+                  kind="custom"
+                  onClick={() => pick(t, "custom")}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Add custom */}
+          {/* <div className="flex gap-2 mt-2">
+            <input
+              value={customInput}
+              onChange={(e) => setCustomInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCustom())}
+              placeholder="Add a custom type…"
+              className="flex-1 box-border px-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none"
+            />
+            <button type="button" onClick={addCustom} className="px-3 rounded-lg bg-sky-500 text-white text-sm font-medium">
+              + Add
+            </button>
+          </div> */}
+
+          {/* Legend + selection summary */}
+          <div className="flex gap-4 mt-2.5">
+            <LegendDot color="#7F77DD" label="Standard (eventType)" />
+            <LegendDot color="#1D9E75" label="Custom (customEventType)" />
+          </div>
+          {selected && (
+            <p className="text-[13px] text-slate-700 dark:text-slate-300 mt-2 mb-0">
+              Selected: <strong>{cap(selected.value)}</strong> — sent as{" "}
+              <code className="text-slate-600 dark:text-slate-400">{selected.kind === "std" ? "eventType" : "customEventType"}</code>
+            </p>
+          )}
+        </div>
+
+        {/* Date & location */}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Event date">
+            <div className="relative">
+              <FieldIcon>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="stroke-slate-400 dark:stroke-slate-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+              </FieldIcon>
+              <input
+                type="date"
+                name="eventDate"
+                value={form.eventDate}
+                onChange={handleField}
+                required
+                min={new Date().toISOString().split("T")[0]}
+                className="w-full box-border pl-[34px] pr-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]"
+              />
+            </div>
+          </Field>
+
+          <Field label="Event time">
+            <div className="relative flex gap-2">
+                <FieldIcon>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="stroke-slate-400 dark:stroke-slate-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+                </FieldIcon>
                 <input
                 type="time"
-                value={toInputVal(selectedTime)}
-                onChange={e => onSelect(toDisplay(e.target.value))}
-                className="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-sky-400 text-slate-700 bg-white"
+                name="eventTime"
+                value={form.eventTime}
+                onChange={handleField}
+                required
+                className="flex-1 box-border pl-[34px] pr-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none cursor-pointer [color-scheme:light] dark:[color-scheme:dark]"
                 />
-                {selectedTime && (
-                <span className="text-sm font-medium text-sky-600 bg-sky-50 border border-sky-200 px-3 py-2 rounded-lg">
-                    {selectedTime}
-                </span>
-                )}
             </div>
-            <p className="text-xs text-slate-400 mt-2">Pick any start time for your session</p>
-            {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-            </div>
-        );
-    };
+        </Field>
+        </div>
 
-const InputField = ({ label, icon: Icon, error, ...props }) => (
-    <div>
-        <label className="block text-xs font-medium text-slate-500 mb-1">{label}</label>
-        <div className="relative">
-            {Icon && <Icon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />}
-            <input {...props}
-                className={`w-full ${Icon ? 'pl-9' : 'pl-3'} pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-1 focus:ring-sky-400 bg-white ${
-                    error ? 'border-red-400' : 'border-slate-200'
-                }`}
+        {/* Location */}
+        <Field label="Location">
+          <div className="relative">
+            <FieldIcon>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="stroke-slate-400 dark:stroke-slate-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
+                <circle cx="12" cy="9" r="2.5" />
+              </svg>
+            </FieldIcon>
+            <input
+              name="location"
+              value={form.location}
+              onChange={handleField}
+              placeholder="e.g. Kathmandu"
+              required
+              className="w-full box-border pl-[34px] pr-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
-        </div>
-        {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-    </div>
-);
+          </div>
+        </Field>
 
-const Summary = ({ eventType, selectedDate, selectedTime }) => {
-    const dateStr = selectedDate
-        ? `${selectedDate.day} ${MONTHS[selectedDate.month]} ${selectedDate.year}`
-        : '—';
-
-    return (
-        <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Booking Summary</h4>
-            <div className="space-y-2">
-                {[
-                    { label: 'Event Type', value: eventType ? `${eventType.icon} ${eventType.name}` : '—' },
-                    { label: 'Date',       value: dateStr },
-                    { label: 'Time',       value: selectedTime || '—' },
-                ].map(row => (
-                    <div key={row.label} className="flex justify-between text-sm">
-                        <span className="text-slate-400">{row.label}</span>
-                        <span className="text-slate-700 font-medium">{row.value}</span>
-                    </div>
-                ))}
+        {/* Duration & price */}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Duration (hours)">
+            <div className="relative">
+              <FieldIcon>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="stroke-slate-400 dark:stroke-slate-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </FieldIcon>
+              <input
+                type="number"
+                name="durationHours"
+                value={form.durationHours}
+                onChange={handleField}
+                min="1"
+                max="24"
+                placeholder="6"
+                required
+                className="w-full box-border pl-[34px] pr-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              />
             </div>
+          </Field>
+
+          <Field label="Price (NPR)">
+            <div className="relative">
+              <FieldIcon>
+                <span className="text-sm text-slate-400 dark:text-slate-500 font-medium">₨</span>
+              </FieldIcon>
+              <input
+                type="number"
+                name="price"
+                value={form.price}
+                onChange={handleField}
+                min="0"
+                placeholder="15000"
+                required
+                className="w-full box-border pl-[34px] pr-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              />
+            </div>
+          </Field>
         </div>
-    );
-};
 
-// ─── Success Screen ────────────────────────────────────────────────────────────
+        {submitError && <p className="text-[13px] text-red-600 dark:text-red-400 mb-2.5">{submitError}</p>}
 
-const SuccessScreen = ({ eventType, selectedDate, selectedTime, email, onReset }) => (
-    <div className="flex flex-col items-center justify-center text-center py-12 px-4">
-        <div className="w-16 h-16 bg-sky-100 rounded-full flex items-center justify-center mb-4">
-            <CheckCircle className="h-8 w-8 text-sky-500" />
-        </div>
-        <div className="text-4xl mb-3">{eventType?.icon}</div>
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Booking Requested!</h2>
-        <p className="text-slate-500 text-sm mb-6 max-w-sm">
-            Your <strong>{eventType?.name}</strong> session on{' '}
-            <strong>{selectedDate?.day} {MONTHS[selectedDate?.month]} {selectedDate?.year}</strong> at{' '}
-            <strong>{selectedTime}</strong> has been sent.
-            A confirmation will be sent to <strong>{email}</strong>.
-        </p>
-        <button onClick={onReset}
-            className="px-6 py-2.5 bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold rounded-full transition">
-            Book another session
-        </button>
-    </div>
-);
-
-// ─── Main BookingForm ─────────────────────────────────────────────────────────
-
-const BookingForm = ({ photographer }) => {
-    const today = new Date();
-
-    const [selectedEvent, setSelectedEvent] = useState(null);
-    const [currentMonth,  setCurrentMonth]  = useState(today.getMonth());
-    const [currentYear,   setCurrentYear]   = useState(today.getFullYear());
-    const [selectedDate,  setSelectedDate]  = useState(null);
-    const [selectedTime,  setSelectedTime]  = useState(null);
-    const [form, setForm] = useState({ name: '', email: '', phone: '', notes: '' });
-    const [errors, setErrors] = useState({});
-    const [submitted, setSubmitted] = useState(false);
-
-    const handleMonthChange = (dir) => {
-        let m = currentMonth + dir;
-        let y = currentYear;
-        if (m > 11) { m = 0; y++; }
-        if (m < 0)  { m = 11; y--; }
-        setCurrentMonth(m);
-        setCurrentYear(y);
-        setSelectedDate(null);
-        setSelectedTime(null);
-    };
-
-    const handleYearSelect = (y) => {
-        setCurrentYear(y);
-        setSelectedDate(null);
-        setSelectedTime(null);
-    };
-
-    const validate = () => {
-        const e = {};
-        if (!selectedEvent)     e.event = 'Please select an event type';
-        if (!form.name.trim())  e.name  = 'Name is required';
-        if (!form.email.trim()) e.email = 'Email is required';
-        else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Enter a valid email';
-        if (!selectedDate) e.date = 'Please select a date';
-        if (!selectedTime) e.time = 'Please select a time';
-        setErrors(e);
-        return Object.keys(e).length === 0;
-    };
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (validate()) setSubmitted(true);
-    };
-
-    const handleReset = () => {
-        setSubmitted(false);
-        setSelectedEvent(null);
-        setSelectedDate(null);
-        setSelectedTime(null);
-        setForm({ name: '', email: '', phone: '', notes: '' });
-        setErrors({});
-    };
-
-    if (submitted) {
-        return (
-            <SuccessScreen
-                eventType={selectedEvent}
-                selectedDate={selectedDate}
-                selectedTime={selectedTime}
-                email={form.email}
-                onReset={handleReset}
-            />
-        );
-    }
-
-    return (
-        <form onSubmit={handleSubmit} className="space-y-8 max-w-2xl mx-auto py-6 px-4">
-
-            {/* Photographer info strip */}
-            {photographer && (
-                <div className="flex items-center gap-3 p-4 bg-white border border-slate-100 rounded-xl shadow-sm">
-                    <div className="w-12 h-12 rounded-full bg-sky-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                        {photographer.avatar}
-                    </div>
-                    <div>
-                        <p className="text-sm font-bold text-slate-800">{photographer.name}</p>
-                        <p className="text-xs text-slate-400">{photographer.specialty} · {photographer.location}</p>
-                    </div>
-                    <div className="ml-auto text-right">
-                        <p className="text-lg font-bold text-slate-800">{photographer.price}</p>
-                        <p className="text-xs text-slate-400">per session</p>
-                    </div>
-                </div>
-            )}
-
-            {/* Step 1 — Event Type */}
-            <section>
-                <SectionTitle icon={Camera} title="1. Choose event type" />
-                <div className="grid grid-cols-3 gap-3">
-                    {EVENT_TYPES.map(event => (
-                        <EventTypeCard key={event.id} event={event}
-                            selected={selectedEvent?.id === event.id}
-                            onSelect={setSelectedEvent} />
-                    ))}
-                </div>
-                {errors.event && <p className="text-xs text-red-500 mt-2">{errors.event}</p>}
-            </section>
-
-            {/* Step 2 — Date */}
-            <section>
-                <SectionTitle icon={Calendar} title="2. Pick a date" />
-                <CalendarPicker
-                    year={currentYear}
-                    month={currentMonth}
-                    selectedDate={selectedDate}
-                    onSelectDate={setSelectedDate}
-                    onChangeMonth={handleMonthChange}
-                    onChangeYearSelect={handleYearSelect}
-                    error={errors.date}
-                />
-            </section>
-
-            {/* Step 3 — Time */}
-            <section>
-                <SectionTitle icon={Clock} title="3. Pick a time" />
-                <TimeSlots selectedTime={selectedTime} onSelect={setSelectedTime} error={errors.time} />
-            </section>
-
-            {/* Step 4 — Details */}
-            <section>
-                <SectionTitle icon={User} title="4. Your details" />
-                <div className="grid grid-cols-2 gap-3">
-                    <InputField label="Full name *" icon={User} placeholder="Jane Doe"
-                        value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                        error={errors.name} />
-                    <InputField label="Phone" icon={Phone} placeholder="+1 555 000 0000"
-                        value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-                    <div className="col-span-2">
-                        <InputField label="Email *" icon={Mail} type="email" placeholder="you@example.com"
-                            value={form.email} onChange={e => setForm({ ...form, email: e.target.value })}
-                            error={errors.email} />
-                    </div>
-                    <div className="col-span-2">
-                        <label className="block text-xs font-medium text-slate-500 mb-1">Session notes (optional)</label>
-                        <div className="relative">
-                            <FileText className="absolute left-3 top-3 h-4 w-4 text-slate-300" />
-                            <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}
-                                placeholder="Tell the photographer your vision, preferred locations, or any special requests..."
-                                rows={3}
-                                className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-sky-400 resize-none bg-white" />
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Summary */}
-            <Summary eventType={selectedEvent} selectedDate={selectedDate} selectedTime={selectedTime} />
-
-            {/* Submit */}
-            <button type="submit"
-                className="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-semibold rounded-full transition text-base">
-                Request Booking
+        <div className="flex gap-2.5 mt-[18px]">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-5 py-2.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg text-[15px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+            >
+              Cancel
             </button>
-        </form>
-    );
-};
+          )}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="flex-1 py-2.5 bg-sky-400 dark:bg-sky-500 text-white border-none rounded-lg text-[15px] font-semibold hover:bg-sky-500 dark:hover:bg-sky-600 transition"
+            style={{
+              opacity: submitting ? 0.7 : 1,
+              cursor: submitting ? "not-allowed" : "pointer",
+            }}
+          >
+            {submitting ? "Submitting…" : "Submit booking"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
 
-export default BookingForm;
+/* ── Sub-components ─────────────────────────────────────────── */
+
+function Field({ label, children }) {
+  return (
+    <div className="mb-3.5">
+      <label className="block text-[13px] font-medium text-slate-700 dark:text-slate-300 mb-1.5">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <p className="mb-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+      {children}
+    </p>
+  );
+}
+
+function FieldIcon({ children }) {
+  return (
+    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
+      {children}
+    </span>
+  );
+}
+
+function Chip({ label, active, kind, onClick }) {
+  const activeClass =
+    kind === "std"
+      ? "bg-[#EEEDFE] dark:bg-[#3C3489]/30 border-[#7F77DD] text-[#3C3489] dark:text-[#C7C2F5]"
+      : "bg-[#E1F5EE] dark:bg-[#085041]/30 border-[#1D9E75] text-[#085041] dark:text-[#5FDCB3]";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-3 py-1 border rounded-full text-[13px] cursor-pointer transition-all leading-snug ${
+        active
+          ? activeClass
+          : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function LegendDot({ color, label }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }} />
+      <span className="text-xs text-slate-500 dark:text-slate-400">{label}</span>
+    </div>
+  );
+}

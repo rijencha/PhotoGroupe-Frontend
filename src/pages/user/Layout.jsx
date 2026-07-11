@@ -8,6 +8,9 @@ import UserSidebar from '../../components/user/UserSidebar';
 import CreatePinModal from '../../components/user/pins/CreatePinsModal';
 import { useAuth } from '../../context/AuthContext';
 import LayoutSkeleton from '../../ui/LayoutSkeleton';
+import EventCreate from '../../components/user/events/eventCreate';
+import { useUnreadMessages } from '../../hooks/useUnreadMessages';
+import AlbumForm from '../../components/user/pins/AlbumForm';
 
 const SIDEBAR_OPEN_WIDTH   = 200;
 const SIDEBAR_CLOSED_WIDTH = 72;
@@ -192,6 +195,8 @@ const Layout = () => {
   const headerHeight    = useHeaderHeight();
   useScrollToTop();
 
+   const { unreadCount, refreshUnreadCount } = useUnreadMessages();
+
   const [sidebarOpen, setSidebarOpen]     = useState(false);
   const [pinModalOpen, setPinModalOpen]   = useState(false);
   const [albumModalOpen, setAlbumModalOpen] = useState(false);
@@ -200,8 +205,13 @@ const Layout = () => {
   const isLoggedIn   = !!currentUser;
   const isHomePage = pathname === '/';
   const isMessagesPage = pathname.startsWith('/messages');
-  const isFullWidthPage = isHomePage || isMessagesPage;
+  const isSettingsPage = pathname.startsWith('/settings');
+  const isFullWidthPage = isHomePage || isMessagesPage || isSettingsPage;
   const hasSidebar   = isLoggedIn;
+
+  useEffect(() => {
+    if (isMessagesPage) refreshUnreadCount();
+  }, [isMessagesPage, refreshUnreadCount]);
 
   if (currentUser === null && !isHomePage) {
     return <LayoutSkeleton sidebarOpen={false} />;
@@ -209,6 +219,11 @@ const Layout = () => {
 
   const handlePinCreated = useCallback(() => {
     setPinModalOpen(false);
+    window.location.reload();
+  }, []);
+
+  const handleEventCreated = useCallback(() => {
+    setPostModalOpen(false);
     window.location.reload();
   }, []);
 
@@ -226,14 +241,14 @@ const Layout = () => {
   const contentMargin = hasSidebar ? sidebarWidth : 0;
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-black">
       <Header />
 
       <div className="flex flex-grow relative">
         {hasSidebar && (
           <aside
             aria-label="Navigation"
-            className="fixed left-0 z-30 bg-white border-r border-slate-200 overflow-hidden"
+            className="fixed left-0 z-30 bg-white dark:bg-black border-r border-slate-200 dark:border-black overflow-hidden"
             style={{
               top:    headerHeight,
               height: `calc(100vh - ${headerHeight}px)`,
@@ -242,6 +257,7 @@ const Layout = () => {
             }}
           >
             <UserSidebar
+              unreadMessageCount={unreadCount}
               sidebarOpen={sidebarOpen}
               onToggle={() => setSidebarOpen((prev) => !prev)}
             />
@@ -271,7 +287,16 @@ const Layout = () => {
         </main>
       </div>
 
-      {isOwnProfile && <Footer />}
+      {isOwnProfile && (
+        <div
+          style={{
+            marginLeft: contentMargin,
+            transition: 'margin-left 380ms cubic-bezier(0.4,0,0.2,1)',
+          }}
+        >
+          <Footer />
+        </div>
+      )}
 
       {/* ── Speed dial FAB ── */}
       {isLoggedIn && !isMessagesPage && (
@@ -292,24 +317,33 @@ const Layout = () => {
             onPinCreated={handlePinCreated}
           />
 
-          {/* Album modal — wire up when ready */}
+          {/* Album creation modal */}
           {albumModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-              onClick={() => setAlbumModalOpen(false)}>
-              <div className="bg-white rounded-2xl p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
-                <p className="text-slate-700 font-medium">Album creation — coming soon</p>
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+              onClick={() => setAlbumModalOpen(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              >
+                <AlbumForm
+                  onSuccess={() => {
+                    setAlbumModalOpen(false);
+                    window.location.reload();
+                  }}
+                  onCancel={() => setAlbumModalOpen(false)}
+                />
               </div>
             </div>
           )}
 
           {/* Post modal — wire up when ready */}
           {postModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-              onClick={() => setPostModalOpen(false)}>
-              <div className="bg-white rounded-2xl p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
-                <p className="text-slate-700 font-medium">Post creation — coming soon</p>
-              </div>
-            </div>
+            <EventCreate
+              onClose={() => setPostModalOpen(false)}
+              onCreated={handleEventCreated}
+            />
           )}
         </>
       )}

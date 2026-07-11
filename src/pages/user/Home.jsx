@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import PinGrid from '../../components/user/pins/PinGrid';
 import AuthForm from '../../components/user/auth/AuthTabs';
 import CategoryBar from '../../components/user/pins/CategoryBar';
@@ -34,17 +34,35 @@ const Home = () => {
     const [initLoading,     setInitLoading]     = useState(true);
     const [error,           setError]           = useState('');
     const [fallbackPins, setFallbackPins] = useState([]);
+    const navigate = useNavigate();
 
     const sentinelRef = useRef(null);
     const observerRef = useRef(null);
     const loadingRef = useRef(false);
+    const userInterests = currentUser?.interests 
+    ? (Array.isArray(currentUser.interests) 
+        ? currentUser.interests.join(',') 
+        : currentUser.interests)
+    : '';
 
     // ── Fetch pins ────────────────────────────────────────────────────────────
     // Pass categoryId to your API if it supports filtering, e.g.:
     // getAllPins(pageNum, PAGE_SIZE, categoryId)
     // If not yet supported, filter client-side below.
+    // ── Onboarding guard ──────────────────────────────────────────────────────────
+    useEffect(() => {
+        if (!currentUser) return;
+        const interests = currentUser.interests;
+        const hasInterests = Array.isArray(interests)
+            ? interests.length > 0
+            : typeof interests === 'string' && interests.trim() !== '';
+        const doneOnboarding = localStorage.getItem('onboarding_done_' + currentUser.id);
+        if (!hasInterests && !doneOnboarding) {
+            navigate('/onboarding');
+        }
+    }, [currentUser]);
 
-    const fetchPins = async (pageNum, category) => {
+    const fetchPins = async (pageNum, category, isReset = false) => {
         const categoryName = category?.id ? category.name : null; // ← only pass name if real category
         if (loadingRef.current) return;
         loadingRef.current = true;
@@ -53,12 +71,14 @@ const Home = () => {
             const fetched = await getAllPins(pageNum, PAGE_SIZE, categoryName);
             const list = Array.isArray(fetched) ? fetched : [];
             setPins(prev => {
-                if (pageNum === 0) {
+                if (isReset) {
                     setNewFromIndex(null);
                     return list;
                 }
+                const existingIds = new Set(prev.map(p => p.id));
+                const unique = list.filter(p => !existingIds.has(p.id));
                 setNewFromIndex(prev.length);
-                return [...prev, ...list];
+                return [...prev, ...unique];
             });
             setHasMore(list.length === PAGE_SIZE);
         } catch (err) {
@@ -79,14 +99,14 @@ const Home = () => {
         setInitLoading(true);
         setError('');
         loadingRef.current = false;
-        fetchPins(0, selectedCategory);
-    }, [currentUser, selectedCategory]);
+        fetchPins(0, selectedCategory, true);
+    }, [currentUser?.id, selectedCategory, userInterests]); 
 
     // ── Infinite scroll 
     // ───────────────────────────────────────────────────────
 
     useEffect(() => {
-        if (!hasMore || activeSection !== 'pins') return;
+        if (activeSection !== 'pins') return;
 
         observerRef.current = new IntersectionObserver(
             (entries) => {
@@ -96,7 +116,7 @@ const Home = () => {
                     fetchPins(next, selectedCategory);
                 }
             },
-            { threshold: 0.1 }
+            { threshold: 0, rootMargin: '800px 0px' } // fire well before sentinel enters view
         );
 
         if (sentinelRef.current) observerRef.current.observe(sentinelRef.current);
@@ -160,7 +180,7 @@ const Home = () => {
     // ── Logged in ─────────────────────────────────────────────────────────────
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-slate-50 dark:bg-black">
 
             {/* ── Category bar — sticky below header ── */}
             {activeSection === 'pins' && (
@@ -174,7 +194,7 @@ const Home = () => {
 
             {/* ── Pins Feed ── */}
             {activeSection === 'pins' && (
-                <div className="px-4 pt-6">
+                <div className="px-4 pt-3">
                     {initLoading && <PinGridSkeleton />}
                     {error && <p className="text-center text-red-500 py-8">{error}</p>}
 
@@ -191,18 +211,16 @@ const Home = () => {
                             currentUserId={currentUser.id} />
 
                             {/* Infinite scroll sentinel */}
-                            <div ref={sentinelRef}>
+                            <div ref={sentinelRef} className="mt-4">
                                 {loading && !initLoading && (
-                                    <div className="flex gap-1.5">
-                                        {[0, 1, 2].map(i => (
-                                            <span
-                                                key={i}
-                                                className="w-2.5 h-2.5 rounded-full bg-sky-400"
-                                                style={{
-                                                    animation: `pin-bounce 0.6s ease ${i * 150}ms infinite alternate`,
-                                                }}
-                                            />
-                                        ))}
+                                    <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 gap-3">
+                                    {[220, 160, 280, 190, 240, 170].map((h, i) => (
+                                        <div
+                                        key={i}
+                                        className="mb-4 break-inside-avoid rounded-xl bg-slate-100 animate-pulse"
+                                        style={{ height: h }}
+                                        />
+                                    ))}
                                     </div>
                                 )}
                             </div>

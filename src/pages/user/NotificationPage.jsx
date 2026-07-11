@@ -136,13 +136,13 @@ const FILTERS = [
 const NotifCard = ({ notif, onMarkRead }) => {
     const { Icon, bg, text } = getTypeMeta(notif.type);
     const senderName    = notif.senderName ?? notif.sender?.fullName ?? notif.sender?.name ?? null;
-    const senderPic     = notif.senderProfilePicture ?? notif.sender?.profilePicture ?? null;
+    const senderPic     = notif.senderAvatar ?? notif.sender?.profilePicture ?? null;
     const senderInitial = senderName ? senderName[0].toUpperCase() : '?';
 
     return (
         <div
             className={`
-                group relative flex items-start gap-4 p-5 rounded-2xl border transition-all duration-200
+                group relative flex items-start gap-4 p-5 rounded-md border transition-all duration-200
                 ${notif.read
                     ? 'bg-white border-slate-100 hover:border-slate-200 hover:shadow-sm'
                     : 'bg-gradient-to-r from-sky-50/80 to-white border-sky-100 shadow-sm hover:shadow-md'
@@ -151,12 +151,12 @@ const NotifCard = ({ notif, onMarkRead }) => {
         >
             {/* Unread accent bar */}
             {!notif.read && (
-                <span className="absolute left-0 top-4 bottom-4 w-1 rounded-r-full bg-sky-500" />
+                <span className="absolute left-0 top-0 bottom-0 w-1 rounded-r-full bg-sky-500" />
             )}
 
             {/* Avatar + badge */}
             <div className="relative shrink-0">
-                <div className="h-12 w-12 rounded-full overflow-hidden bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center ring-2 ring-white shadow">
+                <div className="h-12 w-12 rounded-md overflow-hidden bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center ring-2 ring-white shadow">
                     {senderPic ? (
                         <img src={senderPic} alt={senderName ?? ''} className="h-full w-full object-cover" />
                     ) : (

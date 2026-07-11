@@ -17,6 +17,10 @@ If you are developing a production application, we recommend using TypeScript wi
  npm run dev
 
  npx json-server db.json --port=4000
+
+ 9806800003 
+ Nepal@123
  
 #### npm install react-leaflet leaflet
 
+npx cypress open

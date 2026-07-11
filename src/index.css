@@ -1,15 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@300;400;500&display=swap');
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-   --font-display: 'Fraunces', serif;
+  --font-display: 'Fraunces', serif;
   --font-ui:      'DM Sans', sans-serif;
 
-  font-family: var(--font-ui); 
+  font-family: var(--font-ui);
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
+  color-scheme: light;
   color: rgba(0, 0, 0, 0.87);
   background-color: #fef5f5;
 
@@ -19,12 +21,19 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* :root {
-  --font-display: 'Fraunces', serif;
-  --font-ui:      'DM Sans', sans-serif;
+.dark {
+  color-scheme: dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #000000;
+}
 
-  font-family: var(--font-ui);  
-} */
+@layer utilities {
+  .surface       { @apply bg-white dark:bg-black; }
+  .surface-muted { @apply bg-slate-50 dark:bg-black; }
+  .text-primary  { @apply text-slate-800 dark:text-slate-100; }
+  .text-muted    { @apply text-slate-400 dark:text-slate-500; }
+  .border-base   { @apply border-slate-100 dark:border-slate-700; }
+}
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
@@ -47,3 +56,13 @@
 .pin-new {
   animation: pin-fade-in 0.4s ease both;
 }
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.4s ease;
+}
+
+@keyframes shrink { from { width: 100% } to { width: 0% } }

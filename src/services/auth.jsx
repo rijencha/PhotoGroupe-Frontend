@@ -37,8 +37,10 @@ const parseResponse = async (response) => {
   }
 
   if (!response.ok) {
-    // Backend puts the reason in body.message
-    throw new Error(body?.message || `Request failed (${response.status})`);
+    const error = new Error(body?.message || `Request failed (${response.status})`);
+    error.status = response.status;   // ← attach status directly on the error
+    error.body = body;                // ← keep raw body too, just in case
+    throw error;
   }
 
   return body;
@@ -235,4 +237,61 @@ export const handleOAuthCallback = async (token, refreshToken) => {
   });
 
   return token;
+};
+
+// ── Forgot Password Flow ──────────────────────────────────────────────────────
+
+/**
+ * POST /auth/forgot-password
+ * Sends a password reset OTP to the given email.
+ *
+ * @param {string} email
+ * @returns {Promise<{ message: string }>}
+ */
+export const doForgotPassword = async (email) => {
+  const response = await fetch(`${BASE_URL}/forgot-password`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email }),
+  });
+
+  return parseResponse(response); // { message }
+};
+
+// ── Verify OTP ────────────────────────────────────────────────────────────────
+
+/**
+ * POST /auth/verify-otp
+ * Verifies the OTP sent to the user's email.
+ *
+ * @param {{ email: string, otp: string }} params
+ * @returns {Promise<{ message: string }>}
+ */
+export const doVerifyOtp = async ({ email, otp }) => {
+  const response = await fetch(`${BASE_URL}/verify-otp`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email, otp }),
+  });
+
+  return parseResponse(response); // { message }
+};
+
+// ── Reset Password ────────────────────────────────────────────────────────────
+
+/**
+ * POST /auth/reset-password
+ * Resets the user's password after OTP verification.
+ *
+ * @param {{ email: string, otp: string, newPassword: string }} params
+ * @returns {Promise<{ message: string }>}
+ */
+export const doResetPassword = async ({ email, otp, newPassword }) => {
+  const response = await fetch(`${BASE_URL}/reset-password`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email, otp, newPassword }),
+  });
+
+  return parseResponse(response); // { message }
 };

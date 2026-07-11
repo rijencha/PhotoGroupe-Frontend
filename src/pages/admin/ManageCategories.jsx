@@ -308,11 +308,6 @@ const ManageCategories = () => {
                             <h2 className="text-xl font-bold text-slate-700">
                                 {isEditMode ? 'Edit Category' : 'Add New Category'}
                             </h2>
-                            {isEditMode && (
-                                <button type="button" onClick={resetForm} className="text-sm text-slate-500 hover:text-slate-700 underline">
-                                    Cancel
-                                </button>
-                            )}
                         </div>
 
                         <form onSubmit={handleSubmit} className="space-y-4">
@@ -398,14 +393,11 @@ const ManageCategories = () => {
                                         : (isEditMode ? 'Save Changes' : 'Add Category')}
                                 </button>
 
-
-                                {preview &&
-                                    (<button
-                                    onClick={handleCropCancel}
-                                    className="px-4 py-2 rounded-full w-full border border-slate-300 text-slate-600 hover:bg-slate-50 text-sm font-medium"
-                                >
-                                    Cancel
-                                </button>)}
+                                {isEditMode && (
+                                    <button type="button" onClick={resetForm} className="w-full flex justify-center py-2 px-4 border border-transparent rounded-full shadow-sm text-md font-medium text-slate-700 bg-white hover:bg-slate-200 hover:text-sky-400 disabled:bg-slate-400">
+                                        Cancel
+                                    </button>
+                                )}
                             </div>
                         </form>
                     </div>

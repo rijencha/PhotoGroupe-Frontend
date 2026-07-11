@@ -10,70 +10,6 @@ const ALL_CATEGORY = { id: null, name: 'For You', coverImage: null };
 
 // ── Pill ──────────────────────────────────────────────────────────────────────
 
-// const CategoryPill = ({ cat, isActive, onClick }) => {
-//     const isAll = cat.id === null;
-
-//     return (
-//         <button
-//             onClick={onClick}
-//             className={`
-//                 group relative flex items-center gap-2
-//                 pl-1 pr-4 h-9 rounded-full shrink-0
-//                 text-[13px] font-medium tracking-tight
-//                 whitespace-nowrap select-none
-//                 transition-all duration-150
-//                 border
-//                 ${isActive
-//                     ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
-//                     : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50'
-//                 }
-//             `}
-//         >
-//             {/* Thumbnail or icon */}
-//             <span
-//                 className={`
-//                     flex items-center justify-center
-//                     h-7 w-7 rounded-full shrink-0 overflow-hidden
-//                     ${isActive ? 'ring-1 ring-white/40' : ''}
-//                     ${isAll
-//                         ? isActive
-//                             ? 'bg-white/20'
-//                             : 'bg-slate-100 group-hover:bg-slate-200'
-//                         : ''
-//                     }
-//                 `}
-//             >
-//                 {isAll ? (
-//                     <HiSparkles
-//                         className={`h-3.5 w-3.5 ${isActive ? 'text-white' : 'text-slate-500'}`}
-//                     />
-//                 ) : cat.coverImage ? (
-//                     <img
-//                         src={cat.coverImage}
-//                         alt=""
-//                         className="h-full w-full object-cover"
-//                         loading="lazy"
-//                         onError={(e) => { e.currentTarget.style.display = 'none'; }}
-//                     />
-//                 ) : (
-//                     /* Fallback monogram */
-//                     <span
-//                         className={`
-//                             text-[10px] font-semibold uppercase
-//                             ${isActive ? 'text-white/80' : 'text-slate-400'}
-//                         `}
-//                     >
-//                         {cat.name?.[0] ?? '?'}
-//                     </span>
-//                 )}
-//             </span>
-
-//             {/* Label */}
-//             <span>{cat.name}</span>
-//         </button>
-//     );
-// };
-
 const CategoryPill = ({ cat, isActive, onClick }) => {
     const isAll = cat.id === null;
 
@@ -88,7 +24,7 @@ const CategoryPill = ({ cat, isActive, onClick }) => {
                 border
                 ${isActive
                     ? 'border-sky-400 ring-2 ring-sky-300/40 scale-[1.02] shadow-md'
-                    : 'border-slate-200 hover:border-slate-300 hover:scale-[1.01]'
+                    : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
                 }
             `}
         >
@@ -156,11 +92,11 @@ const CategoryPill = ({ cat, isActive, onClick }) => {
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 
 const BarSkeleton = () => (
-    <div className="flex items-center gap-2 px-4 py-2.5 w-full overflow-hidden bg-white border-b border-slate-100">
+    <div className="flex items-center gap-2 px-4 py-2.5 w-full overflow-hidden bg-white dark:bg-black dark:border-b dark:border-slate-700">
         {Array.from({ length: 10 }).map((_, i) => (
             <div
                 key={i}
-                className="h-9 rounded-full bg-slate-100 animate-pulse shrink-0"
+                className="h-9 rounded-full bg-slate-100 dark:bg-slate-800 animate-pulse shrink-0"
                 style={{ width: `${72 + (i % 5) * 16}px` }}
             />
         ))}
@@ -224,13 +160,13 @@ const CategoryBar = ({ selected, onSelect }) => {
     if (loading) return <BarSkeleton />;
 
     return (
-        <div className="relative w-full bg-white border-b border-slate-100">
+        <div className="relative w-full bg-white border-b border-slate-100 dark:bg-black dark:border-slate-700">
             <div className="relative flex items-center w-full">
 
                 {/* ── Left arrow + fade ── */}
                 {canLeft && (
                     <>
-                        <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
+                        <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-white to-transparent dark:from-black dark:to-transparent z-10 pointer-events-none" />
                         <button
                             onClick={() => scroll(-1)}
                             aria-label="Scroll left"
@@ -241,10 +177,10 @@ const CategoryBar = ({ selected, onSelect }) => {
                                 flex items-center justify-center
                                 text-slate-500 hover:text-slate-900
                                 shadow-sm hover:shadow
-                                transition-all duration-150
+                                transition-all duration-150 dark:border-slate-700 dark:bg-black dark:hover:bg-slate-900 dark:hover:text-slate-100
                             "
                         >
-                            <HiChevronLeft className="h-4 w-4" />
+                            <HiChevronLeft className="h-4 w-4 dark:text-white" />
                         </button>
                     </>
                 )}
@@ -271,7 +207,7 @@ const CategoryBar = ({ selected, onSelect }) => {
                 {/* ── Right arrow + fade ── */}
                 {canRight && (
                     <>
-                        <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
+                        <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white to-transparent dark:from-black dark:to-transparent z-10 pointer-events-none" />
                         <button
                             onClick={() => scroll(1)}
                             aria-label="Scroll right"
@@ -283,9 +219,10 @@ const CategoryBar = ({ selected, onSelect }) => {
                                 text-slate-500 hover:text-slate-900
                                 shadow-sm hover:shadow
                                 transition-all duration-150
+                                dark:border-slate-700 dark:bg-black dark:hover:bg-slate-900 dark:hover:text-slate-100
                             "
                         >
-                            <HiChevronRight className="h-4 w-4" />
+                            <HiChevronRight className="h-4 w-4 dark:text-white" />
                         </button>
                     </>
                 )}

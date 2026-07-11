@@ -42,9 +42,6 @@ export const getUserById = async (userId) => {
 export const updateProfilePicture = async (file) => {
   const formData = new FormData();
   formData.append('file', file);
-
-  // ⚠️ Do NOT spread getAuthHeaders() — it sets Content-Type: application/json
-  // which clobbers the multipart/form-data boundary the browser needs to set
   const response = await fetch(`${API_URL}/profile-picture`, {
     method: 'PATCH',
     headers: {
@@ -65,4 +62,146 @@ export const blockUser = async (userId) => {
     });
     if (!response.ok) throw new Error('Failed to block user.');
     return await response.json();
+};
+
+export const updateUserInterests = async (userId, interests) => {
+    const response = await fetch(`${API_URL}/${userId}/interests`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify( interests ),
+    });
+    if (!response.ok) throw new Error('Failed to update user interests.');
+    const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
+    const updated = { ...currentUser, interests };
+    localStorage.setItem('CURRENT_USER', JSON.stringify(updated));
+    return updated;
+};
+
+export const getAllPhotographers = async () => {
+    const response = await fetch(`${API_URL}/photographers`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch photographers.');
+    const data = await response.json();
+    return data.map(p => ({
+        ...p,
+        name: p.fullName ?? p.name ?? '',
+        avatar: p.fullName
+            ? p.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+            : '??',
+        avatarUrl: p.profilePicture ?? null,
+        specialty: p.bio ?? '',
+        rating: p.averageRating ?? 0,
+        reviews: p.reviewCount ?? 0,
+        followers: p.pinCount ?? 0,
+        pins: p.recentPins ?? [],
+    }));
+};
+
+export const getTopPhotographers = async (limit = 8) => {
+  const res = await fetch(
+    `${API_URL}/photographers/top?limit=${limit}`,
+    {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error('Failed to fetch top photographers');
+  }
+
+  return await res.json();
+};
+
+export const getPhotographerById = async (photographerId) => {
+    const response = await fetch(`${API_URL}/photographers/${photographerId}`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch photographer details.');
+    const data = await response.json();
+    return {
+        ...data,
+        name: data.fullName ?? '',
+        avatarUrl: data.profilePicture ?? null,
+        avatar: data.fullName
+            ? data.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+            : '??',
+        specialty: data.bio ?? '',
+        rating: data.averageRating ?? 0,
+        reviews: data.reviewCount ?? 0,
+        followers: data.pinCount ?? 0,
+    };
+};
+
+export const getSkillsByUserId = async (photographerId) => {
+    const response = await fetch(`${API_URL}/${photographerId}/specializations`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to fetch user specializations.');
+    return await response.json();
+};
+
+export const createSkill = async (skillData) => {
+    const response = await fetch(`${API_URL}/me/specializations`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(skillData),
+    });
+    if (!response.ok) throw new Error('Failed to create skill.');
+    return await response.json();
+};
+
+export const deleteSkill = async (specializationId) => {
+    const response = await fetch(`${API_URL}/me/specializations/${specializationId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+    });
+    if (!response.ok) throw new Error('Failed to delete skill.');
+    return await response.json();
+};
+
+export const changePassword = async ({ currentPassword, newPassword, confirmNewPassword }) => {
+    const response = await fetch(`${API_URL}/change-password`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ currentPassword, newPassword, confirmNewPassword }),
+    });
+
+    if (!response.ok) {
+        let message = 'Failed to change password.';
+        try {
+            const errorBody = await response.json();
+            if (errorBody?.message) message = errorBody.message;
+        } catch {
+            // response wasn't JSON — fall back to the generic message
+        }
+        throw new Error(message);
+    }
+
+    return await response.json();
+};
+
+export const upgradeToPhotographer = async (data) => {
+    const response = await fetch(`${API_URL}/upgrade-to-photographer`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+        let message = 'Failed to upgrade to photographer.';
+        try {
+            const errorBody = await response.json();
+            if (errorBody?.message) message = errorBody.message;
+        } catch {}
+        throw new Error(message);
+    }
+    const updated = await response.json();
+    const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
+    const merged = { ...currentUser, ...updated };
+    localStorage.setItem('CURRENT_USER', JSON.stringify(merged));
+    return updated;
 };

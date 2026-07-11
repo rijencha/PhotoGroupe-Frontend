@@ -266,3 +266,52 @@ export const getShareCount = async (pinId) => {
   if (typeof data === 'number') return data;
   return data.count ?? data.shareCount ?? 0;
 };
+
+export const getTopPins = async (limit = 20) => {
+  const res = await fetch(`${API_URL}/top-pins?limit=${limit}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+
+  if (!res.ok) {
+    throw new Error('Failed to fetch top pins');
+  }
+
+  return await res.json();
+};
+
+// GET /api/users/pins/user/{userId}/top?limit=6
+export const getTopPinsByUser = async (userId, limit = 6) => {
+  const res = await fetch(`${API_URL}/${userId}/top-pins?limit=${limit}`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error('Failed to fetch top pins for user');
+  return await res.json(); // returns PinResponse[]
+};
+
+export const getRelatedPins = async (pinId) => {
+  const res = await fetch(
+    `${API_URL}/${pinId}/related`,
+    {
+      method: 'GET',
+      headers: getAuthHeaders(),
+    }
+  );
+
+  if (!res.ok) throw new Error('Failed to fetch related pins');
+
+  const data = await res.json();
+  return data.content ?? [];
+};
+
+// POST /api/users/pins/:pinId/download
+export const downloadPin = async (pinId) => {
+  const res = await fetch(`${API_URL}/${pinId}/download`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error('Failed to download pin');
+  if (res.status === 204) return true;
+  try { return await res.json(); } catch { return true; }
+};

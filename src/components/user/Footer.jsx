@@ -1,48 +1,85 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { HiOutlinePhotograph } from 'react-icons/hi';
+import { HiOutlineCamera } from 'react-icons/hi';
 import { FaTwitter, FaInstagram, FaFacebookF } from 'react-icons/fa';
-import logo from '../../assets/PhotoGroupe Logo.png'; // ← your logo image
+import logo from '../../assets/PhotoGroupe Logo.png';
+
+const socialLinks = [
+  { href: '#', label: 'Facebook', icon: FaFacebookF, hover: 'hover:bg-[#3b5998] hover:text-white hover:border-[#3b5998]' },
+  { href: '#', label: 'Instagram', icon: FaInstagram, hover: 'hover:bg-gradient-to-tr hover:from-[#feda75] hover:via-[#d62976] hover:to-[#4f5bd5] hover:text-white hover:border-transparent' },
+  { href: '#', label: 'Twitter', icon: FaTwitter, hover: 'hover:bg-[#38BDF8] hover:text-white hover:border-[#38BDF8]' },
+];
+
+const footerLinks = [
+  { to: '/explore', label: 'Explore pins' },
+  { to: '/lists', label: 'Find a photographer' },
+  { to: '/workshops', label: 'Workshops' },
+  { to: '/albums', label: 'Albums' },
+  { to: '/about', label: 'About' },
+  { to: '/contact', label: 'Contact' },
+  { to: '/terms', label: 'Terms of service' },
+  { to: '/privacy', label: 'Privacy policy' },
+];
 
 const Footer = () => {
-    const socialLinks = [
-        { href: '#', 'aria-label': 'Facebook', icon: FaFacebookF },
-        { href: '#', 'aria-label': 'Instagram', icon: FaInstagram },
-        { href: '#', 'aria-label': 'Twitter', icon: FaTwitter },
-    ];
+  return (
+    <footer>
+      <div className="max-w-5xl mx-auto px-6 pt-10 pb-6">
 
-    return (
-        <footer className="bg-slate-800 text-slate-300">
-            <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-                <div className="flex justify-center mb-8">
-                    <NavLink to="/" className="flex items-center gap-2 text-2xl font-bold text-white">
-                        <img src={logo} alt="PhotoGroupe" className="h-10 w-10 object-contain" />
-                        <span>PhotoGroupe</span>
-                    </NavLink>
-                </div>
+        {/* Link row */}
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+            {footerLinks.map((link, i) => (
+              <li key={link.to} className="flex items-center">
+                <NavLink
+                  to={link.to}
+                  className="text-xs text-slate-500 hover:underline hover:text-slate-700 transition-colors"
+                >
+                  {link.label}
+                </NavLink>
+                {i < footerLinks.length - 1 && (
+                  <span className="text-slate-300 ml-4 select-none">·</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-                <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-8" aria-label="Footer">
-                    <NavLink to="/about" className="text-sm hover:text-sky-400 transition-colors">About</NavLink>
-                    <NavLink to="/terms" className="text-sm hover:text-sky-400 transition-colors">Terms of Service</NavLink>
-                    <NavLink to="/privacy" className="text-sm hover:text-sky-400 transition-colors">Privacy Policy</NavLink>
-                    <NavLink to="/contact" className="text-sm hover:text-sky-400 transition-colors">Contact</NavLink>
-                </nav>
 
-                <div className="flex justify-center space-x-6 mb-8">
-                    {socialLinks.map((link) => (
-                        <a key={link['aria-label']} href={link.href} className="text-slate-400 hover:text-sky-400">
-                            <span className="sr-only">{link['aria-label']}</span>
-                            <link.icon className="h-5 w-5" />
-                        </a>
-                    ))}
-                </div>
+        {/* Logo + wordmark (in place of language selector) */}
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <NavLink to="/" className="inline-flex flex-col items-center gap-2 group w-fit">
+            <img src={logo} alt="PhotoGroupe" className="h-12 w-12 object-contain" />
+            <span
+              data-text="PhotoGroupe"
+              className="text-lg font-semibold text-slate-700 tracking-tight"
+            >
+              PhotoGroupe
+            </span>
+          </NavLink>
 
-                <p className="text-center text-sm text-slate-500">
-                    &copy; {new Date().getFullYear()} PhotoGroupe. All rights reserved.
-                </p>
+          {/* Social icons */}
+           <div className="flex items-center justify-center gap-2.5 mt-1">
+            {socialLinks.map(({ href, label, icon: Icon, hover }) => (
+                <a
+                key={label}
+                href={href}
+                aria-label={label}
+                className={`h-9 w-9 flex items-center justify-center rounded-full border border-slate-200 text-slate-400 transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 ${hover}`}
+                >
+                <Icon className="h-3.5 w-3.5" />
+                </a>
+            ))}
             </div>
-        </footer>
-    );
+
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+            <HiOutlineCamera className="h-3.5 w-3.5" />
+            &copy; {new Date().getFullYear()} PhotoGroupe · Framed and built in Patan, Nepal
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
 };
 
 export default Footer;

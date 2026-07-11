@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import InterestPicker from './InterestPicker';
-import { updateUserInterests } from '../../../services/users'; 
+import { updateUserInterests } from '../../../services/user';
+import { useAuth } from '../../../context/AuthContext';
 
-const OnboardingModal = () => {
+
+
+const OnboardingModal = ({ onComplete }) => {
     const navigate = useNavigate();
+    const { login } = useAuth();
     const [selectedInterests, setSelectedInterests] = useState([]);
     const [error, setError] = useState('');
 
@@ -16,23 +20,47 @@ const OnboardingModal = () => {
         );
     };
 
+    // const handleComplete = async () => {
+    //     setError('');
+    //     try {
+    //         const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
+    //         if (!currentUser || !currentUser.id) {
+    //             throw new Error("No user found. Please log in again.");
+    //         }
+
+    //         // Save the interests to the server
+    //         const updatedUser = await updateUserInterests(currentUser.id, selectedInterests);
+
+    //         // Update user info in local storage
+    //         localStorage.setItem('CURRENT_USER', JSON.stringify(updatedUser));
+
+    //         // Navigate to the home page
+    //         navigate('/');
+
+    //     } catch (err) {
+    //         setError(err.message);
+    //     }
+    // };
+
     const handleComplete = async () => {
         setError('');
         try {
             const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
-            if (!currentUser || !currentUser.id) {
-                throw new Error("No user found. Please log in again.");
-            }
+            if (!currentUser?.id) throw new Error("No user found. Please log in again.");
 
-            // Save the interests to the server
-            const updatedUser = await updateUserInterests(currentUser.id, selectedInterests);
+            await updateUserInterests(currentUser.id, selectedInterests);
 
-            // Update user info in local storage
-            localStorage.setItem('CURRENT_USER', JSON.stringify(updatedUser));
+            const updated = { ...currentUser, interests: selectedInterests.join(',') };
+            localStorage.setItem('CURRENT_USER', JSON.stringify(updated));
+            localStorage.setItem('onboarding_done_' + currentUser.id, 'true');
+            localStorage.setItem(
+                'USER_INTERESTS',
+                JSON.stringify(selectedInterests)
+            );
 
-            // Navigate to the home page
+            login(updated);
+
             navigate('/');
-
         } catch (err) {
             setError(err.message);
         }
@@ -66,6 +94,14 @@ const OnboardingModal = () => {
                     <p className="text-xs text-slate-500 mt-2">Please select at least one interest to continue.</p>
                 )}
             </div>
+            <span className="mx-4 text-gray-400">or</span>
+                <button
+                        type="button"
+                        onClick={() => navigate('/dashboard')}
+                        className="w-full text-center text-sm text-gray-400 hover:text-gray-600"
+                    >
+                        Skip for now
+                </button>
         </div>
     );
 };
