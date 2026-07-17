@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { getAllCategories, searchCategories } from '../../services/category';
 import Trending from '../../components/user/pins/Trending';
+import AdBanner from '../../components/admin/banner/AdBanner';
 
 const CategoryCard = ({ title, image }) => {
   return (
@@ -139,8 +140,11 @@ const Explore = () => {
             )}
         </>
         )}
+        <div className="mt-12 sm:mt-20 dark:border-slate-800">
+          <AdBanner slot="TRENDING_SLOT" />
+        </div>
 
-        <div className="mt-12 sm:mt-16 border-t border-slate-200 dark:border-slate-800 pt-8 sm:pt-10">
+        <div className="mt-12 sm:mt-16 border-t border-slate-200 dark:border-slate-800">
         <Trending />
         </div>
     </div>

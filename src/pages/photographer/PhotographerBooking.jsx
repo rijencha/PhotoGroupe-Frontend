@@ -22,6 +22,7 @@ import { completeBooking, confirmBooking, getPhotographerBookings, rejectBooking
 import { HiBanknotes } from 'react-icons/hi2';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../../ui/Toast';
+import { restrictUser, RESTRICTION_TYPES } from '../../services/restrictService';
 
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
@@ -414,7 +415,7 @@ const PhotographerBooking = () => {
     ];
 
     const handleAction = async (action, booking) => {
-        if (action === 'accept') {
+      if (action === 'accept') {
             try {
                 await confirmBooking(booking.id);
                 setBookings(prev => prev.map(b => b.id === booking.id ? { ...b, status: 'CONFIRMED' } : b));
@@ -434,9 +435,17 @@ const PhotographerBooking = () => {
             setEscrowNotice(booking);
         } else if (action === 'sendPackage') {
             setSendPackageBooking(booking);
+        } else if (action === 'restrict') {
+            try {
+                await restrictUser(booking.clientId, RESTRICTION_TYPES.BOOKING);
+                success(`${booking.clientName} can no longer send you booking requests.`);
+            } catch (err) {
+                console.error(err);
+                error('Failed to restrict user.');
+            }
         } else {
             console.log(action, booking);
-        }
+      }
     };
 
     const handleConfirmComplete = async () => {

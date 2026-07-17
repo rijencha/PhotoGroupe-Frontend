@@ -14,6 +14,7 @@ import {
   Clock3,
   Inbox,
   Sparkles,
+  Flag,
 } from "lucide-react";
 import { useToast } from "../../../hooks/useToast";
 import { getCurrentUser } from "../../../services/auth";
@@ -26,6 +27,7 @@ import {
   acceptBid,
   getPublicBidsForEvent,
 } from "../../../services/bidding";
+import ReportModal from "../../admin/report/ReportModel";
 
 const FIELD =
   "w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-black px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 " +
@@ -111,6 +113,8 @@ const Bidding = ({ eventId, ownerId }) => {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState(emptyDraft);
   const [formOpen, setFormOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState(null); // { reportedUserId, bidId }
+  const [showReportModal, setShowReportModal] = useState(false);
 
   const isOwner = me && ownerId != null && String(me.id) === String(ownerId);
   const isOwnerRef = useRef(isOwner);
@@ -512,6 +516,16 @@ const Bidding = ({ eventId, ownerId }) => {
                         <X size={12} />
                         Reject
                       </button>
+                      <button
+                        onClick={() => {
+                          setReportTarget({ reportedUserId: bid.photographerId, bidId: bid.id });
+                          setShowReportModal(true);
+                        }}
+                        className="text-slate-400 hover:text-red-500 transition-colors"
+                        aria-label="Report bidder"
+                      >
+                        <Flag size={14} />
+                      </button>
                     </div>
                   )}
                 </motion.div>
@@ -520,6 +534,14 @@ const Bidding = ({ eventId, ownerId }) => {
           </div>
         )}
       </div>
+      {showReportModal && reportTarget && (
+          <ReportModal
+            reportedUserId={reportTarget.reportedUserId}
+            contextType="BID"
+            contextId={reportTarget.bidId}
+            onClose={() => { setShowReportModal(false); setReportTarget(null); }}
+          />
+        )}
     </div>
   );
 };

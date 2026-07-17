@@ -12,6 +12,8 @@ import {
   MessageCircle,
   Pencil,
   Trash2,
+  Share2,
+  MoreHorizontal,
 } from "lucide-react";
 import { Button } from "../../../ui/button";
 import BookingForm from "../booking/BookingForm";
@@ -27,7 +29,10 @@ import {
 } from "../../../services/review";
 import { useAuth } from "../../../context/AuthContext";
 import SpecializationList from "../../photographer/specilization/SpecializationList";
-import { HiOutlineSparkles } from "react-icons/hi";
+import { HiOutlineSparkles, HiOutlineFlag } from "react-icons/hi";
+import AdBanner from "../../admin/banner/AdBanner";
+import ReportModal from "../../admin/report/ReportModel"; 
+import { REPORT_CONTEXT_TYPES } from "../../../constants/reportConstants";
 
 // ── Pin cover grid (same logic as PhotographersSection) ──────────────────────
 const PinGrid = ({ pins = [], height = 280 }) => {
@@ -162,6 +167,8 @@ const Profile = () => {
   const [loading, setLoading] = useState(true);
 
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [portfolioTab, setPortfolioTab] = useState('pins'); // ← new: 'pins' | 'albums'
 
   // review form state
@@ -208,6 +215,16 @@ const Profile = () => {
       console.error(err);
     } finally {
       setReviewLoading(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      // optional: trigger your Toast.jsx here, e.g. showToast("Link copied!")
+    } catch (err) {
+      console.error("Failed to copy link", err);
     }
   };
 
@@ -273,6 +290,38 @@ const Profile = () => {
         >
           <ChevronLeft className="w-4 h-4" /> Back
         </button>
+        {!isOwnerOfProfile && (
+        <div className="absolute top-4 right-4 z-10">
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-900 transition shadow-sm"
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+
+          {menuOpen && (
+            <>
+              {/* click-outside catcher */}
+              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+
+              <div className="absolute right-0 mt-2 w-40 rounded-xl bg-white dark:bg-slate-900 shadow-lg border border-slate-100 dark:border-slate-800 py-1 z-20 overflow-hidden">
+                <button
+                  onClick={() => { setShowReportModal(true); setMenuOpen(false); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                >
+                  <HiOutlineFlag className="w-4 h-4" /> Report
+                </button>
+                <button
+                  onClick={() => { handleShare(); setMenuOpen(false); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                >
+                  <Share2 className="w-4 h-4" /> Share
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       </div>
 
       {/* ── Profile header ── */}
@@ -340,6 +389,7 @@ const Profile = () => {
             isOwner={isOwnerOfProfile}
           />
         </section>
+        <AdBanner slot="PHOTOGRAPHER_PROFILE" className="mt-6" />
 
         {/* ── Reviews ── */}
         <section className="py-8 border-t border-slate-100 dark:border-slate-800">
@@ -456,6 +506,15 @@ const Profile = () => {
           )}
         </section>
       </div>
+
+      {showReportModal && (
+        <ReportModal
+          reportedUserId={photographer.id}
+          contextType={REPORT_CONTEXT_TYPES.PROFILE}
+          contextId={null}
+          onClose={() => setShowReportModal(false)}
+        />
+      )}
       
 
       {/* ── Booking modal ── */}

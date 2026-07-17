@@ -1,5 +1,3 @@
-// src/pages/Home.jsx
-
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -12,12 +10,16 @@ import { PinGridSkeleton } from '../../ui/pinSkeleton';
 import { getAllPins } from '../../services/pinFeed';
 import { HiOutlinePhoto } from 'react-icons/hi2';
 import { HiOutlinePhotograph } from 'react-icons/hi';
+import Spinner from '../../ui/Spinner';
+import AdBanner from '../../components/admin/banner/AdBanner';
+
 
 const PAGE_SIZE = 20;
 
 const Home = () => {
     const { currentUser } = useContext(AuthContext);
     const location = useLocation();
+    const shownIdsRef = useRef(new Set());
 
     const [activeTab, setActiveTab] = useState(
         location.state?.signup ? 'signup' : 'login'
@@ -25,7 +27,7 @@ const Home = () => {
 
     // ── Feed state ────────────────────────────────────────────────────────────
     const [activeSection,   setActiveSection]   = useState('pins');
-    const [selectedCategory, setSelectedCategory] = useState(null);   
+    const [selectedCategory, setSelectedCategory] = useState(null);
     const [pins,            setPins]            = useState([]);
     const [newFromIndex,    setNewFromIndex]    = useState(null);
     const [page,            setPage]            = useState(0);
@@ -33,23 +35,23 @@ const Home = () => {
     const [loading,         setLoading]         = useState(false);
     const [initLoading,     setInitLoading]     = useState(true);
     const [error,           setError]           = useState('');
-    const [fallbackPins, setFallbackPins] = useState([]);
+    const [fallbackPins,    setFallbackPins]    = useState([]);
     const navigate = useNavigate();
 
     const sentinelRef = useRef(null);
     const observerRef = useRef(null);
     const loadingRef = useRef(false);
-    const userInterests = currentUser?.interests 
-    ? (Array.isArray(currentUser.interests) 
-        ? currentUser.interests.join(',') 
+    const pageRef = useRef(0);
+
+    useEffect(() => { pageRef.current = page; }, [page]);
+
+    const userInterests = currentUser?.interests
+    ? (Array.isArray(currentUser.interests)
+        ? currentUser.interests.join(',')
         : currentUser.interests)
     : '';
 
-    // ── Fetch pins ────────────────────────────────────────────────────────────
-    // Pass categoryId to your API if it supports filtering, e.g.:
-    // getAllPins(pageNum, PAGE_SIZE, categoryId)
-    // If not yet supported, filter client-side below.
-    // ── Onboarding guard ──────────────────────────────────────────────────────────
+    // ── Onboarding guard ──────────────────────────────────────────────────────
     useEffect(() => {
         if (!currentUser) return;
         const interests = currentUser.interests;
@@ -63,24 +65,29 @@ const Home = () => {
     }, [currentUser]);
 
     const fetchPins = async (pageNum, category, isReset = false) => {
-        const categoryName = category?.id ? category.name : null; // ← only pass name if real category
+        const categoryName = category?.id ? category.name : null;
         if (loadingRef.current) return;
         loadingRef.current = true;
         setLoading(true);
         try {
-            const fetched = await getAllPins(pageNum, PAGE_SIZE, categoryName);
-            const list = Array.isArray(fetched) ? fetched : [];
+            const excludeIds = isReset ? [] : Array.from(shownIdsRef.current);
+            const { content, last } = await getAllPins(pageNum, PAGE_SIZE, categoryName, excludeIds);
+
+            if (isReset) shownIdsRef.current = new Set();
+            content.forEach(p => shownIdsRef.current.add(p.id));
+
             setPins(prev => {
                 if (isReset) {
                     setNewFromIndex(null);
-                    return list;
+                    return content;
                 }
                 const existingIds = new Set(prev.map(p => p.id));
-                const unique = list.filter(p => !existingIds.has(p.id));
+                const unique = content.filter(p => !existingIds.has(p.id));
                 setNewFromIndex(prev.length);
                 return [...prev, ...unique];
             });
-            setHasMore(list.length === PAGE_SIZE);
+
+            setHasMore(!last && content.length > 0);
         } catch (err) {
             setError('Could not fetch pins. Please try again later.');
         } finally {
@@ -100,51 +107,42 @@ const Home = () => {
         setError('');
         loadingRef.current = false;
         fetchPins(0, selectedCategory, true);
-    }, [currentUser?.id, selectedCategory, userInterests]); 
+    }, [currentUser?.id, selectedCategory, userInterests]);
 
-    // ── Infinite scroll 
-    // ───────────────────────────────────────────────────────
-
+    // ── Infinite scroll ────────────────────────────────────────────────────────
     useEffect(() => {
         if (activeSection !== 'pins') return;
 
         observerRef.current = new IntersectionObserver(
             (entries) => {
                 if (entries[0].isIntersecting && !loadingRef.current && hasMore) {
-                    const next = page + 1;
+                    const next = pageRef.current + 1;
                     setPage(next);
                     fetchPins(next, selectedCategory);
                 }
             },
-            { threshold: 0, rootMargin: '800px 0px' } // fire well before sentinel enters view
+            { threshold: 0, rootMargin: '800px 0px' }
         );
 
         if (sentinelRef.current) observerRef.current.observe(sentinelRef.current);
         return () => observerRef.current?.disconnect();
-    }, [hasMore, loading, page, activeSection, selectedCategory]);
+    }, [hasMore, activeSection, selectedCategory]);
 
-    // Auto-fallback to all pins when selected category has no pins
-    // useEffect(() => {
-    //     if (!hasMore && pins.length === 0 && selectedCategory?.id) {
-    //         setSelectedCategory(null); // ← triggers reset back to full feed
-    //     }
-    // }, [hasMore, pins.length, selectedCategory]);
-
+    // ── Fallback pins pool (used only when a category has zero pins) ──────────
     useEffect(() => {
         if (!currentUser) return;
-        getAllPins(0, 20, null).then(data => {
-            setFallbackPins(Array.isArray(data) ? data : []);
+        getAllPins(0, 40, null).then(({ content }) => {
+            setFallbackPins(Array.isArray(content) ? content : []);
         });
     }, [currentUser]);
 
     const handleCategorySelect = (cat) => {
-        if (cat.id === selectedCategory?.id) return; // ← compare by id
-        setSelectedCategory(cat ?? null);                     // ← store full object
+        if (cat.id === selectedCategory?.id) return;
+        setSelectedCategory(cat ?? null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // ── Not logged in ─────────────────────────────────────────────────────────
-
     if (!currentUser) {
         return (
             <div className="relative min-h-screen flex items-center justify-center overflow-hidden">
@@ -178,6 +176,17 @@ const Home = () => {
     }
 
     // ── Logged in ─────────────────────────────────────────────────────────────
+    const filteredFallbackPins = fallbackPins.filter(p => !shownIdsRef.current.has(p.id));
+
+    // Only show the "no pins in category" fallback when the category truly has NO pins
+    // (not merely exhausted after scrolling). This is only evaluated after the initial
+    // load for that category has finished.
+    const showCategoryEmptyFallback =
+        !initLoading && !loading && selectedCategory?.id && pins.length === 0;
+
+    // Truly empty feed with no category selected
+    const showGeneralEmptyState =
+        !initLoading && !loading && !hasMore && !selectedCategory?.id && pins.length === 0;
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-black">
@@ -195,55 +204,68 @@ const Home = () => {
             {/* ── Pins Feed ── */}
             {activeSection === 'pins' && (
                 <div className="px-4 pt-3">
+                    {/* <AdBanner slot="HOME" className="mb-7" /> */}
                     {initLoading && <PinGridSkeleton />}
                     {error && <p className="text-center text-red-500 py-8">{error}</p>}
 
                     {!initLoading && !error && (
                         <>
-                            {/* Feed heading */}
-                            {/* <div className="mb-8 text-center">
-                                <h2 className="text-4xl font-extrabold text-slate-800 md:text-5xl">
-                                    Explore <span className="text-sky-500">Pins</span>
-                                </h2>
-                            </div> */}
+                            {/* Only render the category's own grid when it actually has pins */}
+                            {pins.length > 0 && (
+                                <PinGrid
+                                    pins={pins}
+                                    newFromIndex={newFromIndex}
+                                    hideEmptyState={!!selectedCategory?.id}
+                                    currentUserId={currentUser.id}
+                                />
+                            )}
 
-                            <PinGrid pins={pins} newFromIndex={newFromIndex} hideEmptyState={!!selectedCategory?.id} 
-                            currentUserId={currentUser.id} />
+                            {/* Infinite scroll sentinel — spinner while loading more, only while category still has pins */}
+                            {pins.length > 0 && (
+                                <div ref={sentinelRef} className="mt-4 flex justify-center py-6">
+                                    {loading && !initLoading && <Spinner size={40} />}
+                                </div>
+                            )}
 
-                            {/* Infinite scroll sentinel */}
-                            <div ref={sentinelRef} className="mt-4">
-                                {loading && !initLoading && (
-                                    <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 gap-3">
-                                    {[220, 160, 280, 190, 240, 170].map((h, i) => (
-                                        <div
-                                        key={i}
-                                        className="mb-4 break-inside-avoid rounded-xl bg-slate-100 animate-pulse"
-                                        style={{ height: h }}
-                                        />
-                                    ))}
-                                    </div>
-                                )}
-                            </div>
+                            {/* Category has ZERO pins — show fallback grid instead, no "you've seen all" mixing */}
+                            {showCategoryEmptyFallback && (
+                                <div className="mt-4">
+                                    {filteredFallbackPins.length > 0 && (
+                                        <>
+                                            <div className="flex flex-col items-center justify-center text-center mb-6">
+                                                <HiOutlinePhotograph className="h-10 w-10 text-sky-400" />
+                                                <p className="text-lg font-semibold text-slate-700">
+                                                    No pins in this category yet
+                                                </p>
+                                                <p className="text-md text-slate-400">
+                                                    Showing other pins instead
+                                                </p>
+                                            </div>
+                                            <PinGrid
+                                                pins={filteredFallbackPins}
+                                                newFromIndex={null}
+                                                hideEmptyState={true}
+                                                currentUserId={currentUser.id}
+                                            />
+                                        </>
+                                    )}
+                                    {filteredFallbackPins.length === 0 && (
+                                        <div className="flex flex-col items-center justify-center text-center py-16">
+                                            <HiOutlinePhotograph className="h-10 w-10 text-sky-400" />
+                                            <p className="text-lg font-semibold text-slate-700">
+                                                No pins in this category yet
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
-                            {/* Empty state for filtered category */}
-                            {!hasMore && pins.length === 0 && selectedCategory?.id && (
-                                <div className="flex flex-col items-center justify-center text-center">
-                                    {/* <div className="flex items-center gap-3"> */}
-
-                                        <HiOutlinePhotograph className="h-10 w-10 text-sky-400" />
-
-                                        <p className="text-lg font-semibold text-slate-700">
-                                            No pins in this category yet
-                                        </p>
-
-                                    {/* </div> */}
-                                    <p className="text-md text-slate-400">
-                                            Showing others pins instead
-                                        </p>
-                                    {/* Grid below (separate section) */}
-                                    <div className="mt-6 w-full">
-                                        <PinGrid pins={fallbackPins} newFromIndex={null} hideEmptyState={true} currentUserId={currentUser.id} />
-                                    </div>
+                            {/* No category selected, truly nothing to show */}
+                            {showGeneralEmptyState && (
+                                <div className="flex flex-col items-center justify-center text-center py-16">
+                                    <HiOutlinePhotograph className="h-10 w-10 text-sky-400" />
+                                    <p className="text-lg font-semibold text-slate-700">No pins to show yet</p>
+                                    <p className="text-md text-slate-400">Check back later or explore a category</p>
                                 </div>
                             )}
                         </>

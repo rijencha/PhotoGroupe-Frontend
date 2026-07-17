@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     HiOutlineArrowLeft, HiPaperAirplane, HiOutlinePhotograph,
-    HiOutlineDotsVertical, HiOutlineFlag, HiOutlineBan,
+    HiOutlineDotsVertical, HiOutlineFlag,
     HiOutlineCheckCircle, HiOutlineX, HiOutlineEyeOff,
 } from 'react-icons/hi';
 import {
@@ -9,12 +9,13 @@ import {
     pollMessages, markConversationAsRead,
 } from '../../../services/chats';
 import { sendViaWebSocket, sendTypingIndicator, isConnected } from '../../../services/websocket';
-import { blockUser } from '../../../services/user';
 import { acceptCounter, acceptPackage, counterOffer, reCounter } from '../../../services/packageService';
 import {
     restrictUser, unrestrictUser, getRestrictionsOn, RESTRICTION_TYPES,
 } from '../../../services/restrictService';
 import PackageMessageCard from '../../photographer/booking/PackageMessageCard';
+import ReportModal from '../../admin/report/ReportModel'; 
+import { REPORT_CONTEXT_TYPES } from '../../../constants/reportConstants';
 import { useAuth } from '../../../context/AuthContext';
 
 const formatTime = (iso) => {
@@ -81,6 +82,9 @@ const ChatPanel = ({
     // ── Restriction state ────────────────────────────────────────────────
     const [isChatRestricted, setIsChatRestricted] = useState(false);
     const [restrictionLoaded, setRestrictionLoaded] = useState(false);
+
+    // ── Report modal state ───────────────────────────────────────────────
+    const [showReportModal, setShowReportModal] = useState(false);
 
     const scrollRef        = useRef(null);
     const typingTimeoutRef = useRef(null);
@@ -225,28 +229,6 @@ const ChatPanel = ({
         }
     };
 
-    const handleBlock = async () => {
-        setActionLoading('block');
-        try {
-            await blockUser(otherUser.id);
-            setActionDone(`${otherUser?.fullName?.split(' ')[0]} blocked ✓`);
-            setTimeout(() => { setSidePanelOpen(false); onBack?.(); }, 1500);
-        } catch {
-            setActionDone('Failed to block user');
-            setActionLoading(null);
-            setTimeout(() => setActionDone(null), 2000);
-        }
-    };
-
-    const handleReport = async () => {
-        setActionLoading('report');
-        setTimeout(() => {
-            setActionLoading(null);
-            setActionDone('Report submitted ✓');
-            setTimeout(() => setActionDone(null), 2000);
-        }, 800);
-    };
-
     // Toggle CHAT restriction — unlike block, this is silent and reversible,
     // and doesn't kick the user out of the conversation.
     const handleToggleRestrict = async () => {
@@ -273,14 +255,6 @@ const ChatPanel = ({
     };
 
     // ── Package helpers ───────────────────────────────────────────────────
-    /**
-     * Returns the field name that holds package data on a message, or null.
-     *
-     * The backend attaches the package under various field names depending on
-     * the endpoint / serializer version. We also detect messages that carry a
-     * bookingPackageId + messageType=PACKAGE but haven't had the full object
-     * embedded (the counter/re-counter messages sent by BookingServiceImpl).
-     */
     const getPackageField = (msg) => {
         if (msg.bookingPackage != null) return 'bookingPackage';
         if (msg.packageOffer   != null) return 'packageOffer';
@@ -294,11 +268,6 @@ const ChatPanel = ({
         return field ? msg[field] : null;
     };
 
-    /**
-     * After any negotiation action the backend returns the updated package.
-     * We update it in every message that references the same package id,
-     * regardless of which field name the message uses.
-     */
     const updatePackageInMessages = (updatedPkg) => {
         setMessages(prev => prev.map(m => {
             const field = getPackageField(m);
@@ -455,16 +424,16 @@ const ChatPanel = ({
     const grouped = groupMessagesByDate(messages);
 
     return (
-        <div className="flex h-full overflow-hidden bg-white">
+        <div className="flex h-full overflow-hidden bg-white dark:bg-black">
 
             {/* ── Main chat column ─────────────────────────────────────── */}
             <div className="flex flex-col flex-1 min-w-0 h-full">
 
                 {/* Header */}
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 bg-white shadow-sm flex-shrink-0">
+                <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-black shadow-sm flex-shrink-0">
                     <button
                         onClick={onBack}
-                        className="md:hidden p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 transition"
+                        className="md:hidden p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition"
                     >
                         <HiOutlineArrowLeft className="w-5 h-5" />
                     </button>
@@ -475,33 +444,37 @@ const ChatPanel = ({
                                 : initials(otherUser?.fullName)
                             }
                         </div>
-                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-white" />
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-white dark:border-black" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-slate-800 text-sm leading-tight truncate">{otherUser?.fullName}</p>
-                        <p className="text-xs text-emerald-500 font-medium">{isTyping ? 'typing…' : 'Online'}</p>
+                        <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm leading-tight truncate">{otherUser?.fullName}</p>
+                        <p className="text-xs text-emerald-500 dark:text-emerald-400 font-medium">{isTyping ? 'typing…' : 'Online'}</p>
                     </div>
                     <button
                         onClick={() => setSidePanelOpen(prev => !prev)}
-                        className={`p-2 rounded-xl transition ${sidePanelOpen ? 'bg-sky-50 text-sky-500' : 'hover:bg-slate-100 text-slate-400'}`}
+                        className={`p-2 rounded-xl transition ${
+                            sidePanelOpen
+                                ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-500 dark:text-sky-400'
+                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500'
+                        }`}
                     >
                         <HiOutlineDotsVertical className="w-5 h-5" />
                     </button>
                 </div>
 
                 {/* Messages */}
-                <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 bg-slate-50/40 relative">
+                <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 bg-slate-50/40 dark:bg-black relative">
                     <div className="flex flex-col px-4 py-4 gap-1 justify-end min-h-full">
 
                         {loading ? (
                             <div className="flex items-center justify-center py-12">
-                                <div className="w-6 h-6 border-2 border-sky-400 border-t-transparent rounded-full animate-spin" />
+                                <div className="w-6 h-6 border-2 border-sky-400 dark:border-sky-500 border-t-transparent rounded-full animate-spin" />
                             </div>
 
                         ) : grouped.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400">
-                                <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center">
-                                    <HiPaperAirplane className="w-6 h-6 text-slate-300 rotate-90" />
+                            <div className="flex flex-col items-center justify-center py-16 gap-3 text-slate-400 dark:text-slate-500">
+                                <div className="w-14 h-14 rounded-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+                                    <HiPaperAirplane className="w-6 h-6 text-slate-300 dark:text-slate-700 rotate-90" />
                                 </div>
                                 <p className="text-sm font-medium">No messages yet</p>
                                 <p className="text-xs">Say hello to {otherUser?.fullName?.split(' ')[0]} 👋</p>
@@ -512,11 +485,11 @@ const ChatPanel = ({
                             // ── Date separator ────────────────────────────
                             if (item.type === 'date') return (
                                 <div key={`date-${idx}`} className="flex items-center gap-3 py-3">
-                                    <div className="flex-1 h-px bg-slate-200" />
-                                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                                    <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
+                                    <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                                         {item.label}
                                     </span>
-                                    <div className="flex-1 h-px bg-slate-200" />
+                                    <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
                                 </div>
                             );
 
@@ -570,15 +543,15 @@ const ChatPanel = ({
                                         ) : (
                                             <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-sm ${
                                                 isMe
-                                                    ? `bg-sky-500 text-white rounded-br-sm ${msg.optimistic ? 'opacity-70' : ''}`
-                                                    : 'bg-white text-slate-800 border border-slate-100 rounded-bl-sm'
+                                                    ? `bg-sky-500 dark:bg-sky-500 text-white rounded-br-sm ${msg.optimistic ? 'opacity-70' : ''}`
+                                                    : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-100 dark:border-slate-800 rounded-bl-sm'
                                             }`}>
                                                 {msg.text}
                                             </div>
                                         )}
 
                                         {/* Timestamp */}
-                                        <p className={`text-[10px] mt-1 ${isMe ? 'text-right text-slate-400' : 'text-slate-400'}`}>
+                                        <p className={`text-[10px] mt-1 ${isMe ? 'text-right text-slate-400 dark:text-slate-500' : 'text-slate-400 dark:text-slate-500'}`}>
                                             {msg.optimistic
                                                 ? 'Sending…'
                                                 : formatTime(msg.sentAt ?? msg.createdAt ?? msg.timestamp)
@@ -593,10 +566,10 @@ const ChatPanel = ({
                         {showScrollBtn && (
                             <button
                                 onClick={scrollToBottom}
-                                className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg transition z-10"
+                                className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-sky-500 dark:bg-sky-500 hover:bg-sky-600 dark:hover:bg-sky-400 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg transition z-10"
                             >
                                 {unreadCount > 0 && (
-                                    <span className="bg-white text-sky-500 text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                                    <span className="bg-white dark:bg-black text-sky-500 dark:text-sky-400 text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                                         {unreadCount > 9 ? '9+' : unreadCount}
                                     </span>
                                 )}
@@ -608,12 +581,12 @@ const ChatPanel = ({
 
                 {/* Image preview bar */}
                 {imagePreview && (
-                    <div className="px-4 pt-3 flex-shrink-0 border-t border-slate-100 bg-white">
+                    <div className="px-4 pt-3 flex-shrink-0 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-black">
                         <div className="relative inline-block">
                             <img src={imagePreview} alt="preview" className="h-24 rounded-xl object-cover" />
                             <button
                                 onClick={() => { setImagePreview(null); setImageFile(null); }}
-                                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-700 text-white text-xs flex items-center justify-center hover:bg-rose-500 transition"
+                                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-700 dark:bg-slate-600 text-white text-xs flex items-center justify-center hover:bg-rose-500 dark:hover:bg-rose-500 transition"
                             >
                                 ×
                             </button>
@@ -622,7 +595,7 @@ const ChatPanel = ({
                 )}
 
                 {/* Input */}
-                <div className="px-4 py-3 border-t border-slate-100 bg-white flex-shrink-0">
+                <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-black flex-shrink-0">
                     <form onSubmit={handleSend} className="flex items-center gap-2">
                         <input
                             ref={fileInputRef}
@@ -634,7 +607,7 @@ const ChatPanel = ({
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="p-2 rounded-xl text-slate-400 hover:text-sky-500 hover:bg-sky-50 transition flex-shrink-0"
+                            className="p-2 rounded-xl text-slate-400 dark:text-slate-500 hover:text-sky-500 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition flex-shrink-0"
                         >
                             <HiOutlinePhotograph className="w-5 h-5" />
                         </button>
@@ -645,12 +618,12 @@ const ChatPanel = ({
                             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend(e)}
                             placeholder={`Message ${otherUser?.fullName?.split(' ')[0] ?? ''}…`}
                             disabled={!!imageFile}
-                            className="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-full focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-transparent transition disabled:opacity-50"
+                            className="flex-1 px-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:focus:ring-sky-500/30 focus:border-transparent transition disabled:opacity-50"
                         />
                         <button
                             type="submit"
                             disabled={(!newMessage.trim() && !imageFile) || sending}
-                            className="w-10 h-10 flex items-center justify-center rounded-full bg-sky-500 hover:bg-sky-600 text-white disabled:bg-slate-200 disabled:text-slate-400 transition flex-shrink-0"
+                            className="w-10 h-10 flex items-center justify-center rounded-full bg-sky-500 dark:bg-sky-500 hover:bg-sky-600 dark:hover:bg-sky-400 text-white disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-600 transition flex-shrink-0"
                         >
                             <HiPaperAirplane className="w-4 h-4 rotate-90" />
                         </button>
@@ -659,33 +632,33 @@ const ChatPanel = ({
             </div>
 
             {/* ── Side panel ───────────────────────────────────────────── */}
-            <div className={`flex-shrink-0 border-l border-slate-100 bg-white flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+            <div className={`flex-shrink-0 border-l border-slate-100 dark:border-slate-800 bg-white dark:bg-black flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
                 sidePanelOpen ? 'w-64' : 'w-0'
             }`}>
                 {sidePanelOpen && (
                     <div className="flex flex-col h-full w-64">
 
                         {/* Panel header */}
-                        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 flex-shrink-0">
-                            <p className="text-sm font-semibold text-slate-700">Options</p>
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex-shrink-0">
+                            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Options</p>
                             <button
                                 onClick={() => setSidePanelOpen(false)}
-                                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 transition"
+                                className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 dark:text-slate-500 transition"
                             >
                                 <HiOutlineX className="w-4 h-4" />
                             </button>
                         </div>
 
                         {/* User card */}
-                        <div className="flex flex-col items-center gap-2 px-4 py-6 border-b border-slate-100">
+                        <div className="flex flex-col items-center gap-2 px-4 py-6 border-b border-slate-100 dark:border-slate-800">
                             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-sky-400 to-violet-400 flex items-center justify-center text-white text-xl font-bold overflow-hidden">
                                 {otherUser?.profilePicture
                                     ? <img src={otherUser.profilePicture} alt="" className="w-full h-full object-cover" />
                                     : initials(otherUser?.fullName)
                                 }
                             </div>
-                            <p className="font-semibold text-slate-800 text-sm text-center">{otherUser?.fullName}</p>
-                            <p className="text-xs text-slate-400 text-center">
+                            <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm text-center">{otherUser?.fullName}</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 text-center">
                                 @{otherUser?.username ?? otherUser?.userName ?? ''}
                             </p>
                         </div>
@@ -696,17 +669,17 @@ const ChatPanel = ({
                             <button
                                 onClick={handleMarkRead}
                                 disabled={!!actionLoading}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-slate-50 transition text-slate-700 disabled:opacity-50"
+                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-slate-50 dark:hover:bg-slate-900 transition text-slate-700 dark:text-slate-200 disabled:opacity-50"
                             >
-                                <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center flex-shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center flex-shrink-0">
                                     {actionLoading === 'read'
-                                        ? <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-                                        : <HiOutlineCheckCircle className="w-4 h-4 text-emerald-500" />
+                                        ? <div className="w-4 h-4 border-2 border-emerald-400 dark:border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                                        : <HiOutlineCheckCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                                     }
                                 </div>
                                 <div>
                                     <p className="text-sm font-medium">Mark as read</p>
-                                    <p className="text-[11px] text-slate-400">Clear unread count</p>
+                                    <p className="text-[11px] text-slate-400 dark:text-slate-500">Clear unread count</p>
                                 </div>
                             </button>
 
@@ -714,22 +687,22 @@ const ChatPanel = ({
                                 onClick={handleToggleRestrict}
                                 disabled={!!actionLoading || !restrictionLoaded}
                                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition disabled:opacity-50 ${
-                                    isChatRestricted ? 'hover:bg-sky-50' : 'hover:bg-amber-50'
+                                    isChatRestricted ? 'hover:bg-sky-50 dark:hover:bg-sky-950/40' : 'hover:bg-amber-50 dark:hover:bg-amber-950/40'
                                 }`}
                             >
                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                    isChatRestricted ? 'bg-sky-50' : 'bg-amber-50'
+                                    isChatRestricted ? 'bg-sky-50 dark:bg-sky-950/40' : 'bg-amber-50 dark:bg-amber-950/40'
                                 }`}>
                                     {actionLoading === 'restrict'
-                                        ? <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                                        : <HiOutlineEyeOff className={`w-4 h-4 ${isChatRestricted ? 'text-sky-500' : 'text-amber-500'}`} />
+                                        ? <div className="w-4 h-4 border-2 border-amber-400 dark:border-amber-500 border-t-transparent rounded-full animate-spin" />
+                                        : <HiOutlineEyeOff className={`w-4 h-4 ${isChatRestricted ? 'text-sky-500 dark:text-sky-400' : 'text-amber-500 dark:text-amber-400'}`} />
                                     }
                                 </div>
                                 <div>
-                                    <p className="text-sm font-medium text-slate-700">
+                                    <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
                                         {isChatRestricted ? 'Remove restriction' : 'Restrict messages'}
                                     </p>
-                                    <p className="text-[11px] text-slate-400">
+                                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
                                         {isChatRestricted
                                             ? 'Allow them to message you again'
                                             : 'Quietly stop new messages, no notice sent'}
@@ -738,48 +711,36 @@ const ChatPanel = ({
                             </button>
 
                             <button
-                                onClick={handleReport}
-                                disabled={!!actionLoading}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-amber-50 transition text-slate-700 disabled:opacity-50"
+                                onClick={() => setShowReportModal(true)}
+                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-amber-50 dark:hover:bg-amber-950/40 transition text-slate-700 dark:text-slate-200"
                             >
-                                <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
-                                    {actionLoading === 'report'
-                                        ? <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                                        : <HiOutlineFlag className="w-4 h-4 text-amber-500" />
-                                    }
+                                <div className="w-8 h-8 rounded-full bg-amber-50 dark:bg-amber-950/40 flex items-center justify-center flex-shrink-0">
+                                    <HiOutlineFlag className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                                 </div>
                                 <div>
                                     <p className="text-sm font-medium">Report</p>
-                                    <p className="text-[11px] text-slate-400">Report this conversation</p>
-                                </div>
-                            </button>
-
-                            <button
-                                onClick={handleBlock}
-                                disabled={!!actionLoading}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-rose-50 transition text-slate-700 disabled:opacity-50"
-                            >
-                                <div className="w-8 h-8 rounded-full bg-rose-50 flex items-center justify-center flex-shrink-0">
-                                    {actionLoading === 'block'
-                                        ? <div className="w-4 h-4 border-2 border-rose-400 border-t-transparent rounded-full animate-spin" />
-                                        : <HiOutlineBan className="w-4 h-4 text-rose-500" />
-                                    }
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-rose-600">Block user</p>
-                                    <p className="text-[11px] text-slate-400">Stop receiving messages</p>
+                                    <p className="text-[11px] text-slate-400 dark:text-slate-500">Report this conversation</p>
                                 </div>
                             </button>
                         </div>
 
                         {actionDone && (
-                            <div className="mx-3 mb-4 px-3 py-2 bg-slate-800 text-white text-xs rounded-xl text-center">
+                            <div className="mx-3 mb-4 px-3 py-2 bg-slate-800 dark:bg-slate-700 text-white text-xs rounded-xl text-center">
                                 {actionDone}
                             </div>
                         )}
                     </div>
                 )}
             </div>
+
+            {showReportModal && (
+                <ReportModal
+                    reportedUserId={otherUser?.id}
+                    contextType={REPORT_CONTEXT_TYPES.PROFILE}
+                    contextId={null}
+                    onClose={() => setShowReportModal(false)}
+                />
+            )}
         </div>
     );
 };

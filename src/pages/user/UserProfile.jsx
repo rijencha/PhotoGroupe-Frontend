@@ -14,10 +14,15 @@ import {
   HiOutlinePencil, HiPlus, HiOutlineAnnotation,
   HiOutlineUserAdd, HiOutlineUserRemove,
   HiOutlineBookmark, HiOutlineCollection,
+  HiOutlineFlag,
+  HiOutlineDotsHorizontal,
+  HiOutlineShare,
 } from 'react-icons/hi';
 import ConfirmDialog from '../../ui/ConfirmDialog ';
 import Albums from '../../components/user/pins/Albums';
 import SavedPins from '../../components/user/pins/SavedPins';
+import ReportModal from '../../components/admin/report/ReportModel';
+import { REPORT_CONTEXT_TYPES } from '../../constants/reportConstants';
 
 // ─── Avatar Upload ────────────────────────────────────────────────────────────
 
@@ -272,6 +277,8 @@ const UserProfile = () => {
   const [error,        setError]        = useState('');
   const [currentUser,  setCurrentUser]  = useState(null);
   const [editOpen,     setEditOpen]     = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [dialogOpen,   setDialogOpen]   = useState(false);
   const [pinToDelete,  setPinToDelete]  = useState(null);
 
@@ -351,6 +358,16 @@ const UserProfile = () => {
     }
   };
 
+  const handleShare = async () => {
+    const url = `${window.location.origin}/profile/${profileUser.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      // optional: hook into a toast here if you have one on this page
+    } catch (err) {
+      console.error('Failed to copy link', err);
+    }
+  };
+
   const handleUnfollow = async () => {
     setFollowLoading(true);
     try {
@@ -386,7 +403,7 @@ const UserProfile = () => {
   const renderFollowActions = () => {
     if (!currentUser || currentUser.id === profileUser.id) return null;
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         {isFollowing ? (
           <>
             <ActionButton onClick={handleMessage} icon={HiOutlineChatAlt2} label="Message" className="bg-sky-500 hover:bg-sky-600 text-white" />
@@ -395,6 +412,35 @@ const UserProfile = () => {
         ) : (
           <ActionButton onClick={handleFollow} icon={HiOutlineUserAdd} label="Follow" variant="primary" disabled={followLoading} />
         )}
+
+        <div className="relative">
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            className="flex items-center justify-center w-9 h-9 rounded-full border border-slate-200 dark:border-gray-700 text-slate-500 dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-gray-900 transition"
+          >
+            <HiOutlineDotsHorizontal className="h-4 w-4" />
+          </button>
+
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+              <div className="absolute right-0 mt-2 w-40 rounded-xl bg-white dark:bg-black shadow-lg border border-slate-100 dark:border-gray-800 py-1 z-20 overflow-hidden">
+                <button
+                  onClick={() => { handleShare(); setMenuOpen(false); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-gray-900 transition"
+                >
+                  <HiOutlineShare className="h-4 w-4" /> Share
+                </button>
+                <button
+                  onClick={() => { setShowReportModal(true); setMenuOpen(false); }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                >
+                  <HiOutlineFlag className="h-4 w-4" /> Report
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     );
   };
@@ -573,6 +619,15 @@ const UserProfile = () => {
         title="Delete this pin?"
         description="This pin and all its comments will be permanently removed."
       />
+      {showReportModal && (
+        <ReportModal
+          reportedUserId={profileUser.id}
+          contextType={REPORT_CONTEXT_TYPES.PROFILE}
+          contextId={null}
+          onClose={() => setShowReportModal(false)}
+        />
+      )}
+      
     </div>
   );
 };

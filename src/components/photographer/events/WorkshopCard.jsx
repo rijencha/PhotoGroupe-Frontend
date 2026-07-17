@@ -1,8 +1,22 @@
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Calendar, MapPin, Clock, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Calendar, MapPin, Clock, ChevronRight, MoreHorizontal, EyeOff, Flag } from "lucide-react";
+import { excludeWorkshop } from "../../../services/restrictService";
+import { useToast } from "../../../hooks/useToast";
+import { ToastContainer } from "../../../ui/Toast";
+import ReportModal from "../../admin/report/ReportModel";
+import { REPORT_CONTEXT_TYPES } from "../../../constants/reportConstants";
 
-const WorkshopCard = ({ workshop }) => {
+
+const WorkshopCard = ({ workshop, onNotInterested }) => {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [hidden, setHidden] = useState(false); 
+  const [reportOpen, setReportOpen] = useState(false); 
+  const menuRef = useRef(null);
+  const { toasts, dismiss, success, error } = useToast();
+
   const {
     id,
     title,
@@ -24,70 +38,147 @@ const WorkshopCard = ({ workshop }) => {
 
   const isAlmostFull = seatsAvailable <= 3;
 
+  useEffect(() => {
+    const handler = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const handleNotInterested = async (e) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    try {
+      await excludeWorkshop(id);
+      success("Workshop hidden", "You won't see this in your feed anymore.");
+      setHidden(true); // start exit animation immediately (real-time feedback)
+    } catch (err) {
+      console.error(err);
+      error("Couldn't hide this workshop", "Please try again.");
+    }
+  };
+
+  const handleReport = (e) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    setReportOpen(true);
+  };
+
   return (
-    <div
-      onClick={() => navigate(`/workshops/${id}`)}
-      className="group cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-black overflow-hidden hover:border-sky-400 dark:hover:border-sky-600 hover:shadow-md dark:hover:shadow-none transition-all duration-300"
-    >
-      {/* Image */}
-      <div className="relative h-44 overflow-hidden">
-        <img
-          src={coverImage}
-          alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+    <>
+      <AnimatePresence onExitComplete={() => onNotInterested?.(id)}>
+        {!hidden && (
+          <motion.div
+            layout
+            initial={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.25 } }}
+            onClick={() => navigate(`/workshops/${id}`)}
+            className="group cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-black overflow-hidden hover:border-sky-400 dark:hover:border-sky-600 hover:shadow-md dark:hover:shadow-none transition-all duration-300"
+          >
+            {/* Image */}
+            <div className="relative h-44 overflow-hidden">
+              <img
+                src={coverImage}
+                alt={title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
 
-        <span className="absolute top-3 right-3 bg-white dark:bg-black text-sky-700 dark:text-sky-400 text-xs font-semibold px-2.5 py-1 rounded-full">
-          NPR {price.toLocaleString()}
-        </span>
+              {/* Price tag — top, leaves room for the menu button */}
+              <span className="absolute top-3 left-3 bg-white dark:bg-black text-sky-700 dark:text-sky-400 text-xs font-semibold px-2.5 py-1 rounded-full">
+                NPR {price.toLocaleString()}
+              </span>
 
-        {/* Kept intentionally the same in both themes — these badges sit on a photo, not the page background */}
-        <span className={`absolute top-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full ${
-          isAlmostFull
-            ? "bg-red-700 text-red-200"
-            : "bg-emerald-800 text-emerald-100"
-        }`}>
-          {isAlmostFull ? `Only ${seatsAvailable} seats left` : `${seatsAvailable} seats available`}
-        </span>
-      </div>
+              {/* Seats badge — moved to bottom-left, out of the top row entirely */}
+              <span className={`absolute bottom-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full max-w-[calc(100%-1.5rem)] truncate ${
+                isAlmostFull
+                  ? "bg-red-700 text-red-200"
+                  : "bg-emerald-800 text-emerald-100"
+              }`}>
+                {isAlmostFull ? `Only ${seatsAvailable} seats left` : `${seatsAvailable} seats available`}
+              </span>
 
-      {/* Body */}
-      <div className="p-4">
-        <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] mb-3 leading-snug group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
-          {title}
-        </h3>
+              {/* 3-dot menu */}
+              <div className="absolute top-2 right-2" ref={menuRef}>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setMenuOpen(o => !o); }}
+                  className="w-7 h-7 flex items-center justify-center transition-colors rounded-full hover:bg-black/50 hover:dark:bg-black/50"
+                >
+                  <MoreHorizontal className="w-8 h-8 text-slate-100 dark:text-slate-100 hover:text-slate-200 hover:text-slate-300 cursor-pointer" />
+                </button>
 
-        <div className="flex flex-col gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-4">
-          <span className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-sky-400 dark:text-sky-500" />
-            {formattedDate}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-sky-400 dark:text-sky-500" />
-            {location}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-sky-400 dark:text-sky-500" />
-            {duration}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-full bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 flex items-center justify-center text-[11px] font-semibold overflow-hidden">
-              {photographer.avatar
-                ? <img src={photographer.avatar} className="w-full h-full object-cover" alt={photographer.name} />
-                : initials}
+                {menuOpen && (
+                  <div className="absolute right-0 top-9 z-20 w-44 bg-white dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl shadow-md py-1">
+                    <button
+                      onClick={handleNotInterested}
+                      className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+                    >
+                      <EyeOff className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                      Not interested
+                    </button>
+                    <button
+                      onClick={handleReport}
+                      className="flex items-center gap-2 w-full px-3 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+                    >
+                      <Flag className="w-4 h-4 text-rose-400" />
+                      Report
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-            <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">{photographer.name}</span>
-          </div>
-          <span className="flex items-center gap-0.5 text-xs text-sky-500 dark:text-sky-400 font-medium group-hover:gap-1.5 transition-all">
-            View details <ChevronRight className="w-3.5 h-3.5" />
-          </span>
-        </div>
-      </div>
-    </div>
+            
+
+            {/* Body */}
+            <div className="p-4">
+              <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] mb-3 leading-snug group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                {title}
+              </h3>
+
+              <div className="flex flex-col gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-4">
+                <span className="flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-sky-400 dark:text-sky-500" />
+                  {formattedDate}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-sky-400 dark:text-sky-500" />
+                  {location}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-sky-400 dark:text-sky-500" />
+                  {duration}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 flex items-center justify-center text-[11px] font-semibold overflow-hidden">
+                    {photographer.avatar
+                      ? <img src={photographer.avatar} className="w-full h-full object-cover" alt={photographer.name} />
+                      : initials}
+                  </div>
+                  <span className="text-xs text-slate-600 dark:text-slate-300 font-medium">{photographer.name}</span>
+                </div>
+                <span className="flex items-center gap-0.5 text-xs text-sky-500 dark:text-sky-400 font-medium group-hover:gap-1.5 transition-all">
+                  View details <ChevronRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ToastContainer toasts={toasts} onDismiss={dismiss} />
+       {reportOpen && (
+        <ReportModal
+          reportedUserId={photographer.id}
+          contextType={REPORT_CONTEXT_TYPES.WORKSHOP}
+          contextId={id}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
+    </>
   );
 };
 

@@ -65,7 +65,7 @@ const RevokeModal = ({ boost, onClose, onConfirm }) => {
     if (!boost) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-sm" onClick={onClose}>
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
@@ -116,7 +116,7 @@ const BanModal = ({ target, onClose, onConfirm }) => {
     const { boost, mode } = target;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-sm" onClick={onClose}>
             <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4" onClick={e => e.stopPropagation()}>
                 <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">

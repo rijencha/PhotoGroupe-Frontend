@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Calendar, MapPin, Clock, Users, Star, CheckCheck, Check } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Clock, Users, Star, CheckCheck, Check, MoreHorizontal, EyeOff, Flag } from "lucide-react";
 import { getMyWorkshopRegistration, getWorkshopById } from "../../../services/workshopService";
 import {
   getRatingSummary,
@@ -9,9 +9,12 @@ import {
   getReviews,
 } from "../../../services/review";
 import { initiateWorkshopPayment, submitEsewaForm } from "../../../services/esewaService";
+import { excludeWorkshop } from "../../../services/restrictService";
 import { useAuth } from "../../../context/AuthContext";
 import WorkshopRegistration from "./WorkshopRegistration";
 import { ToastContainer } from "../../../ui/Toast";
+import { REPORT_CONTEXT_TYPES } from "../../../constants/reportConstants";
+import ReportModal from "../../admin/report/ReportModel";
 
 const WorkshopDetail = () => {
   const { id } = useParams();
@@ -36,6 +39,12 @@ const WorkshopDetail = () => {
   const [registration, setRegistration] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [resumingPayment, setResumingPayment] = useState(false);
+
+  // ── Not interested / report menu state ──
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [excluding, setExcluding] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const menuRef = useRef(null);
 
   // ── Fetch workshop ──
   useEffect(() => {
@@ -155,6 +164,15 @@ const WorkshopDetail = () => {
     }
   }, [searchParams, workshop?.id]);
 
+  // ── Close not-interested/report menu on outside click ──
+  useEffect(() => {
+    const handler = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   const handleResumePayment = async () => {
     if (resumingPayment) return;
     setResumingPayment(true);
@@ -173,6 +191,33 @@ const WorkshopDetail = () => {
     }
   };
 
+  const handleNotInterested = async () => {
+    setMenuOpen(false);
+    if (excluding) return;
+    setExcluding(true);
+    try {
+      await excludeWorkshop(id);
+      showToast({
+        type: "success",
+        title: "Workshop hidden",
+        message: "You won't see this in your feed anymore. Taking you back…",
+      });
+      setTimeout(() => navigate("/workshops"), 1200);
+    } catch (err) {
+      console.error(err);
+      showToast({
+        type: "error",
+        title: "Couldn't hide this workshop",
+        message: err.message || "Please try again.",
+      });
+      setExcluding(false);
+    }
+  };
+
+  const handleReport = () => {
+    setMenuOpen(false);
+    setReportOpen(true); // was: console.log("report workshop", id)
+  };
   // ── Loading ──
   if (loading) {
     return (
@@ -290,6 +335,36 @@ const WorkshopDetail = () => {
             <h1 className="text-2xl md:text-3xl font-semibold text-white leading-snug">
               {title}
             </h1>
+          </div>
+
+          {/* Not interested / report menu */}
+          <div className="absolute top-4 right-4" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              disabled={excluding}
+              className="w-9 h-9 rounded-full bg-white/90 dark:bg-black/70 hover:bg-white dark:hover:bg-black flex items-center justify-center transition-colors disabled:opacity-50"
+            >
+              <MoreHorizontal className="w-5 h-5 text-slate-700 dark:text-slate-200" />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 top-11 z-20 w-48 bg-white dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl shadow-md py-1">
+                <button
+                  onClick={handleNotInterested}
+                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+                >
+                  <EyeOff className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                  Not interested
+                </button>
+                <button
+                  onClick={handleReport}
+                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+                >
+                  <Flag className="w-4 h-4 text-rose-400" />
+                  Report
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -530,6 +605,14 @@ const WorkshopDetail = () => {
         </div>
       )}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      {reportOpen && (
+        <ReportModal
+          reportedUserId={photographer.id}
+          contextType={REPORT_CONTEXT_TYPES.WORKSHOP}
+          contextId={id}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
     </div>
   );
 };

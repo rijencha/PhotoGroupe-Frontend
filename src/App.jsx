@@ -66,6 +66,7 @@ import BannedUsers from './pages/admin/BannedUsers';
 import AdsRevenueOverview from './components/admin/adsmgmt/AdsRevenueOverview';
 import Banner from './pages/admin/ads/Banner';
 import Boost from './pages/admin/ads/Boost';
+import RequestWithdrawal from './pages/admin/RequestWithdrawal';
 
 
 function App() {
@@ -190,6 +191,7 @@ function App() {
             <Route path="ads" element={<AdsRevenueOverview />} />
             <Route path="ads/banners" element={<Banner />} />
             <Route path="ads/boosts" element={<Boost />} />
+            <Route path="withdrawals" element={<RequestWithdrawal />} /> 
 
             {/* superadmin */}
             <Route path="superDashboard" element={<ProtectedRoute roles={[ROLES.SUPER_ADMIN]}>

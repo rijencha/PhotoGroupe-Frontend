@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { HiOutlineFire } from 'react-icons/hi2';
 import { getTopPins } from '../../../services/pinFeed';
 import PinGrid from './PinGrid';
+import AdBanner from '../../admin/banner/AdBanner';
 
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 const SkeletonGrid = () => (
-  <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6 gap-3 w-full animate-pulse">
+  <div className="columns-2 sm:columns-3 md:columns-4 gap-3 w-full animate-pulse">
     {[...Array(12)].map((_, i) => (
       <div
         key={i}
@@ -47,7 +48,7 @@ const Trending = () => {
   }, []);
 
   return (
-    <div className="w-full px-4 py-8 space-y-6 dark:bg-black min-h-screen">
+    <div className="w-full px-4 py-4 space-y-6 dark:bg-black min-h-screen">
 
       {/* ── Header ── */}
       <div className="mb-8 text-center">
@@ -69,7 +70,9 @@ const Trending = () => {
           The most popular pins right now
         </p>
       </div>
-
+    <div className="w-full pb-3 space-y-6">
+          
+    </div>
       {/* ── Content ── */}
       {loading ? (
         <SkeletonGrid />
@@ -78,7 +81,7 @@ const Trending = () => {
           <p className="text-sm text-slate-500 dark:text-gray-400">{error}</p>
         </div>
       ) : (
-        <PinGrid pins={pins} />
+        <PinGrid pins={pins} columns="portfolio"/>
       )}
     </div>
   );

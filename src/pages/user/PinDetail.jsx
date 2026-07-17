@@ -15,8 +15,12 @@ import {
   HiOutlineArrowLeft, HiOutlineChatAlt2, HiOutlineHeart, HiPencil,
   HiOutlineDownload, HiOutlineShare, HiOutlineBookmark, HiBookmark,
   HiHeart, HiOutlineDotsVertical, HiOutlineBan, HiBan,
+  HiOutlineFlag,
 } from 'react-icons/hi';
 import ShareModal from '../../components/user/pins/ShareModel';
+import ReportModal from '../../components/admin/report/ReportModel';
+import { REPORT_CONTEXT_TYPES } from '../../constants/reportConstants';
+import { HiOutlineEyeSlash, HiOutlineNoSymbol } from 'react-icons/hi2';
 
 const formatDate = (iso) => {
   if (!iso) return '';
@@ -53,6 +57,7 @@ const PinDetail = () => {
   const [shareCount, setShareCount] = useState(0);
   const [saveCount, setSaveCount] = useState(0);
   const [downloadCount, setDownloadCount] = useState(0);
+  const [showReportModal, setShowReportModal] = useState(false);
   const commentsRef = useRef(null);
 
   // ── Not-interested menu ──────────────────────────────────────────────────
@@ -330,7 +335,7 @@ const PinDetail = () => {
                 </Link>
                 )}
 
-                {/* "•••" not-interested menu — hidden for the pin's own author */}
+                {/* "•••" menu — hidden for the pin's own author */}
                 {!isAuthor && (
                   <div className="relative">
                     <button
@@ -343,18 +348,31 @@ const PinDetail = () => {
                     {showNotInterestedMenu && (
                       <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md shadow-lg z-10 overflow-hidden">
                         <button
+                          onClick={() => {
+                            setShowNotInterestedMenu(false);
+                            setShowReportModal(true);
+                          }}
+                          className="w-full flex items-center gap-2 text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 border-t border-slate-100 dark:border-slate-800"
+                        >
+                          <HiOutlineFlag className="h-4 w-4 flex-shrink-0" />
+                          Report this pin
+                        </button>
+                        <button
                           onClick={handleNotInterestedPin}
                           disabled={notInterestedLoading}
-                          className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+                          className="w-full flex items-center gap-2 text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
                         >
+                          <HiOutlineEyeSlash className="h-4 w-4 flex-shrink-0" />
                           Not interested in this pin
                         </button>
+
                         {pin.categoryId && (
                           <button
                             onClick={handleNotInterestedCategory}
                             disabled={notInterestedLoading}
-                            className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border-t border-slate-100 dark:border-slate-800"
+                            className="w-full flex items-center gap-2 text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border-t border-slate-100 dark:border-slate-800"
                           >
+                            <HiOutlineNoSymbol className="h-4 w-4 flex-shrink-0" />
                             Not interested in {pin.categoryName || 'this category'}
                           </button>
                         )}
@@ -416,7 +434,7 @@ const PinDetail = () => {
             )}
 
             {/* Restrict this author from commenting toward you */}
-            {!isAuthor && (
+            {/* {!isAuthor && (
               <button
                 onClick={handleToggleCommentRestriction}
                 disabled={restrictLoading}
@@ -430,7 +448,7 @@ const PinDetail = () => {
                 {commentsRestricted ? <HiBan className="h-4 w-4" /> : <HiOutlineBan className="h-4 w-4" />}
                 {commentsRestricted ? 'Restricted' : 'Restrict comments'}
               </button>
-            )}
+            )} */}
           </div>
 
           <div className="flex items-center gap-6 text-sm text-slate-500 dark:text-slate-400 mb-4">
@@ -486,6 +504,14 @@ const PinDetail = () => {
               currentUserId={JSON.parse(localStorage.getItem('CURRENT_USER'))?.id}
               onClose={() => setShowShare(false)}
               onSent={handleShareSent}
+            />
+          )}
+          {showReportModal && (
+            <ReportModal
+              reportedUserId={pin.authorId}
+              contextType={REPORT_CONTEXT_TYPES.PIN}
+              contextId={pin.id}
+              onClose={() => setShowReportModal(false)}
             />
           )}
       </div>

@@ -6,18 +6,35 @@ const getAuthHeaders = () => ({
 });
 
 
-export const getAllPins = async (page = 0, size = 20, categoryName = null) => {
-    const url = (categoryName && categoryName !== 'For You')
-        ? `${API_URL}/category/name?name=${encodeURIComponent(categoryName)}&page=${page}&size=${size}`
-        : `${API_URL}?page=${page}&size=${size}`;
+// export const getAllPins = async (page = 0, size = 20, categoryName = null) => {
+//     const url = (categoryName && categoryName !== 'For You')
+//         ? `${API_URL}/category/name?name=${encodeURIComponent(categoryName)}&page=${page}&size=${size}`
+//         : `${API_URL}?page=${page}&size=${size}`;
 
-    const response = await fetch(url, {
-        method: 'GET',
-        headers: getAuthHeaders(),
-    });
+//     const response = await fetch(url, {
+//         method: 'GET',
+//         headers: getAuthHeaders(),
+//     });
+//     if (!response.ok) throw new Error('Failed to fetch pins.');
+//     const data = await response.json();
+//     return Array.isArray(data) ? data : (data.content ?? []);
+// };
+
+export const getAllPins = async (page = 0, size = 20, categoryName = null, excludeIds = []) => {
+    const params = new URLSearchParams({ page, size });
+    if (excludeIds.length > 0) params.set('excludeIds', excludeIds.join(','));
+
+    const url = (categoryName && categoryName !== 'For You')
+        ? `${API_URL}/category/name?name=${encodeURIComponent(categoryName)}&${params}`
+        : `${API_URL}?${params}`;
+
+    const response = await fetch(url, { method: 'GET', headers: getAuthHeaders() });
     if (!response.ok) throw new Error('Failed to fetch pins.');
     const data = await response.json();
-    return Array.isArray(data) ? data : (data.content ?? []);
+
+    // Keep the Page shape so callers can see real pagination info
+    if (Array.isArray(data)) return { content: data, last: true };
+    return { content: data.content ?? [], last: data.last ?? (data.content?.length ?? 0) < size };
 };
 
 export const getPinById = async (pinId) => {

@@ -1,3 +1,4 @@
+import AdBanner from "../../components/admin/banner/AdBanner";
 import Banner from "../../components/admin/banner/Banner";
 import PhotographersSection from "../../components/user/booking/PhotographersSection";
 import EventGrid from "../../components/user/events/eventGrid";

@@ -7,6 +7,7 @@ import {
     HiOutlineTemplate, HiOutlineTrendingUp,
 } from 'react-icons/hi';
 import logo from '../../assets/PhotoGroupe Logo.png';
+import { HiOutlineBanknotes, HiOutlineCurrencyDollar } from 'react-icons/hi2';
 
 const AdminSidebar = () => {
     const location = useLocation();
@@ -25,6 +26,7 @@ const AdminSidebar = () => {
 
     const navLinksAfterAds = [
         { href: '/admin/reports', label: 'Reports', icon: HiOutlineDocumentReport },
+        { href: '/admin/Withdrawals', label: 'Withdrawals', icon: HiOutlineCurrencyDollar },
     ];
 
     const adsSubLinks = [

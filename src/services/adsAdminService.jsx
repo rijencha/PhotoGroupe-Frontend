@@ -31,7 +31,7 @@ export const rejectBanner = (bannerId, reason) =>
 
 export const removeBanner = (bannerId, reason) =>
   fetch(`${API_BASE}/banners/${bannerId}/remove?reason=${encodeURIComponent(reason ?? '')}`, {
-    method: 'POST',
+    method: 'PUT',
     headers: getAuthHeaders(),
   }).then(r => r.json());
 

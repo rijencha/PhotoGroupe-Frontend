@@ -14,12 +14,15 @@ import {
   BadgeCheck,
   Share2,
   Bookmark,
+  MoreHorizontal,
+  Flag,
 } from "lucide-react";
 import { getEventDetail, cancelEvent } from "../../services/event";
 import { getCurrentUser } from "../../services/auth";
 import { useToast } from "../../hooks/useToast";
 import Bidding from "../../components/user/events/Bidding";
 import ConfirmDialog from "../../ui/ConfirmDialog ";
+import ReportModal from "../../components/admin/report/ReportModel";
 
 /* ---------- shared visual language (matches EventCard) ---------- */
 
@@ -102,6 +105,9 @@ const EventDetail = () => {
   const [cancelling, setCancelling] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false); 
+  const [reportTarget, setReportTarget] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false); 
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -214,20 +220,58 @@ const EventDetail = () => {
 
               {/* top-right utility actions */}
               <div className="absolute right-4 top-4 flex items-center gap-2">
-                <button
-                  onClick={handleShare}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/70 text-slate-600 dark:text-slate-200 shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:hover:bg-black"
-                  aria-label="Copy link"
-                >
-                  <Share2 size={14} />
-                </button>
-                <button
+                {/* <button
                   onClick={() => setSaved((s) => !s)}
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/70 text-slate-600 dark:text-slate-200 shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:hover:bg-black"
                   aria-label="Save"
                 >
                   <Bookmark size={14} className={saved ? "fill-slate-800 text-slate-800 dark:fill-slate-100 dark:text-slate-100" : ""} />
-                </button>
+                </button> */}
+                {!isOwner && (
+                <div className="relative">
+                  <button
+                    onClick={() => setMenuOpen((o) => !o)}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/70 text-slate-600 dark:text-slate-200 shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:hover:bg-black"
+                    aria-label="More options"
+                  >
+                    <MoreHorizontal size={14} />
+                  </button>
+
+                  {menuOpen && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                      <div className="absolute right-0 mt-2 w-40 rounded-xl bg-white dark:bg-slate-900 shadow-lg border border-slate-100 dark:border-slate-800 py-1 z-20 overflow-hidden">
+                        <button
+                            onClick={() => {
+                              setReportTarget({ contextType: "EVENT", contextId: event.id });
+                              setShowReportModal(true);
+                              setMenuOpen(false);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                          >
+                            <Flag size={14} /> Report event
+                          </button>
+                          <button
+                            onClick={() => {
+                              setReportTarget({ contextType: "PROFILE", contextId: null });
+                              setShowReportModal(true);
+                              setMenuOpen(false);
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                          >
+                            <Flag size={14} /> Report profile
+                          </button>
+                          <button
+                            onClick={() => { handleShare(); setMenuOpen(false); }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                          >
+                            <Share2 size={14} /> Share
+                          </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
               </div>
 
               {/* type label, Behance "category" style */}
@@ -375,6 +419,14 @@ const EventDetail = () => {
           </motion.div>
         </div>
       </div>
+        {showReportModal && reportTarget && (
+            <ReportModal
+              reportedUserId={event.clientId ?? event.client?.id}
+              contextType={reportTarget.contextType}
+              contextId={reportTarget.contextId}
+              onClose={() => { setShowReportModal(false); setReportTarget(null); }}
+            />
+          )}
         <ConfirmDialog
             isOpen={showCancelDialog}
             title="Cancel this event?"

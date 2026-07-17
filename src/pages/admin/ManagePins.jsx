@@ -100,11 +100,34 @@ const ManagePins = () => {
   const [pageSize,    setPageSize]    = useState(10);
 
   useEffect(() => {
-    setLoading(true);
-    getAllPins()
-      .then(setPins)
-      .catch(() => setError('Failed to load pins.'))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+
+    const fetchAllPins = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        let allPins = [];
+        let page = 0;
+        const size = 100; // fetch in bigger chunks per request
+        let isLast = false;
+
+        while (!isLast) {
+          const result = await getAllPins(page, size);
+          allPins = allPins.concat(result.content ?? []);
+          isLast = result.last ?? true; // stop if backend doesn't tell us, to avoid infinite loop
+          page += 1;
+        }
+
+        if (!cancelled) setPins(allPins);
+      } catch (err) {
+        if (!cancelled) setError('Failed to load pins.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchAllPins();
+    return () => { cancelled = true; };
   }, []);
 
   // Reset to page 1 whenever filter / search / pageSize changes

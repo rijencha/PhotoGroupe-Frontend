@@ -30,15 +30,17 @@ export const RESTRICTION_TYPES = {
     CHAT: 'CHAT',
     COMMENT: 'COMMENT',
     TAG: 'TAG',
+    BOOKING: 'BOOKING',
 };
 
 export const FEED_EXCLUSION_SCOPES = {
     PIN: 'PIN',
     USER: 'USER',
     CATEGORY: 'CATEGORY',
+    WORKSHOP: 'WORKSHOP',
 };
 
-// ─── User Restrictions (chat / comment / tag blocking) ─────────────────────
+// ─── User Restrictions (chat / comment / tag / booking blocking) ───────────
 
 /**
  * Restrict `targetUserId` from performing `type` toward the current user.
@@ -85,24 +87,25 @@ export const getRestrictionsOn = async (targetUserId) => {
     return handleResponse(res);
 };
 
-// ─── Feed Exclusions ("not interested" — pin / user / category) ────────────
+// ─── Feed Exclusions ("not interested" — pin / user / category / workshop) ─
 
 /**
  * Mark something as "not interested". Pass exactly the field matching `scope`:
  *   excludeFromFeed({ scope: 'PIN', pinId })
  *   excludeFromFeed({ scope: 'USER', excludedUserId })
  *   excludeFromFeed({ scope: 'CATEGORY', categoryId })
+ *   excludeFromFeed({ scope: 'WORKSHOP', workshopId })
  */
-export const excludeFromFeed = async ({ scope, pinId, excludedUserId, categoryId }) => {
+export const excludeFromFeed = async ({ scope, pinId, excludedUserId, categoryId, workshopId }) => {
     const res = await fetch(`${API_BASE}/feed-exclusions`, {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ scope, pinId, excludedUserId, categoryId }),
+        body: JSON.stringify({ scope, pinId, excludedUserId, categoryId, workshopId }),
     });
     return handleResponse(res);
 };
 
-/** Undo a "not interested" mark. `targetId` is the pinId / excludedUserId / categoryId depending on scope. */
+/** Undo a "not interested" mark. `targetId` is the pinId / excludedUserId / categoryId / workshopId depending on scope. */
 export const undoFeedExclusion = async (scope, targetId) => {
     const params = new URLSearchParams({ scope, targetId });
     const res = await fetch(`${API_BASE}/feed-exclusions?${params}`, {
@@ -126,3 +129,4 @@ export const getMyFeedExclusions = async () => {
 export const excludePin = (pinId) => excludeFromFeed({ scope: FEED_EXCLUSION_SCOPES.PIN, pinId });
 export const excludeUser = (excludedUserId) => excludeFromFeed({ scope: FEED_EXCLUSION_SCOPES.USER, excludedUserId });
 export const excludeCategory = (categoryId) => excludeFromFeed({ scope: FEED_EXCLUSION_SCOPES.CATEGORY, categoryId });
+export const excludeWorkshop = (workshopId) => excludeFromFeed({ scope: FEED_EXCLUSION_SCOPES.WORKSHOP, workshopId });
