@@ -140,14 +140,14 @@ const Dropdown = ({
         width: coords.width,
         zIndex: 10000,
       }}
-      className="max-h-60 overflow-y-auto rounded-lg border border-slate-200
-        bg-white py-1 shadow-lg animate-in fade-in duration-100"
+      className="max-h-60 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700
+        bg-white dark:bg-black py-1 shadow-lg dark:shadow-black/40 animate-in fade-in duration-100"
     >
       {grouped
         ? options.map((g, gi) => (
             <li key={g.groupLabel ?? gi}>
               {g.groupLabel && (
-                <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
                   {g.groupLabel}
                 </div>
               )}
@@ -167,12 +167,12 @@ const Dropdown = ({
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => commit(o.value)}
                       className={`flex items-center justify-between gap-2 px-3.5 py-2 text-sm cursor-pointer
-                        ${isActive ? "bg-slate-100" : ""}
-                        ${isSelected ? "text-slate-900 font-medium" : "text-slate-700"}
+                        ${isActive ? "bg-slate-100 dark:bg-slate-900" : ""}
+                        ${isSelected ? "text-slate-900 dark:text-white font-medium" : "text-slate-700 dark:text-slate-300"}
                       `}
                     >
                       {o.label}
-                      {isSelected && <Check size={14} className="text-slate-900" />}
+                      {isSelected && <Check size={14} className="text-slate-900 dark:text-white" />}
                     </li>
                   );
                 })}
@@ -192,18 +192,18 @@ const Dropdown = ({
                 onMouseEnter={() => setActiveIndex(idx)}
                 onClick={() => commit(o.value)}
                 className={`flex items-center justify-between gap-2 px-3.5 py-2 text-sm cursor-pointer
-                  ${isActive ? "bg-slate-100" : ""}
-                  ${isSelected ? "text-slate-900 font-medium" : "text-slate-700"}
+                  ${isActive ? "bg-slate-100 dark:bg-slate-900" : ""}
+                  ${isSelected ? "text-slate-900 dark:text-white font-medium" : "text-slate-700 dark:text-slate-300"}
                 `}
               >
                 {o.label}
-                {isSelected && <Check size={14} className="text-slate-900" />}
+                {isSelected && <Check size={14} className="text-slate-900 dark:text-white" />}
               </li>
             );
           })}
 
       {flat.length === 0 && !loading && (
-        <li className="px-3.5 py-2 text-sm text-slate-400">No options</li>
+        <li className="px-3.5 py-2 text-sm text-slate-400 dark:text-slate-500">No options</li>
       )}
     </ul>
   );
@@ -221,19 +221,19 @@ const Dropdown = ({
         disabled={disabled}
         onClick={() => !disabled && setOpen((o) => !o)}
         onKeyDown={handleKeyDown}
-        className={`w-full flex items-center justify-between gap-2 rounded-lg border bg-white px-3.5 py-2.5 text-sm
+        className={`w-full flex items-center justify-between gap-2 rounded-lg border bg-white dark:bg-black px-3.5 py-2.5 text-sm
           transition-colors duration-150 text-left
-          focus:outline-none focus:ring-1 focus:ring-slate-900
-          ${disabled ? "cursor-not-allowed opacity-60 border-slate-200" : "cursor-pointer hover:border-slate-300"}
-          ${open ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200"}
+          focus:outline-none focus:ring-1 focus:ring-slate-900 dark:focus:ring-slate-300
+          ${disabled ? "cursor-not-allowed opacity-60 border-slate-200 dark:border-slate-800" : "cursor-pointer hover:border-slate-300 dark:hover:border-slate-600"}
+          ${open ? "border-slate-900 dark:border-slate-300 ring-1 ring-slate-900 dark:ring-slate-300" : "border-slate-200 dark:border-slate-700"}
         `}
       >
-        <span className={selected ? "text-slate-900" : "text-slate-400"}>
+        <span className={selected ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500"}>
           {loading ? "Loading…" : selected ? selected.label : placeholder}
         </span>
         <ChevronDown
           size={15}
-          className={`flex-shrink-0 text-slate-400 transition-transform duration-150 ${
+          className={`flex-shrink-0 text-slate-400 dark:text-slate-500 transition-transform duration-150 ${
             open ? "rotate-180" : ""
           }`}
         />

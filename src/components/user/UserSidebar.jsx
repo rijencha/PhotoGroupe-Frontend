@@ -88,7 +88,7 @@ const SidebarLink = ({ to, icon: Icon, label, badge, end, indent = false, showLa
                  ${isActive
                     ? 'bg-sky-50 text-sky-600 dark:bg-white/5 dark:text-sky-400'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100'}
-                 ${showLabel ? (indent ? 'pl-8 pr-3 gap-3' : 'px-3 gap-3') : 'justify-center px-0 gap-0'}`
+                 ${showLabel ? (indent ? 'pl-7 pr-3 gap-3' : 'px-3 gap-3') : 'justify-center px-0 gap-0'}`
             }
         >
             {({ isActive }) => (

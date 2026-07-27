@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { createBooking } from "../../../services/booking";
 import { getPhotographerById, getSkillsByUserId } from "../../../services/user";
+import { getRestrictionsOn, RESTRICTION_TYPES } from "../../../services/restrictService"; // adjust path to match your project
 
 const STD_EVENT_TYPES = [
   "WEDDING", "BIRTHDAY", "CORPORATE", "GRADUATION",
@@ -32,6 +33,22 @@ export default function BookingForm({ photographer, onSuccess, onCancel }) {
   const [submitError, setSubmitError] = useState(null);
   const [success, setSuccess] = useState(false);
   const [photographerData, setPhotographerData] = useState(photographer);
+
+  // ── Restriction check ────────────────────────────────────────────────
+  const [checkingRestriction, setCheckingRestriction] = useState(true);
+  const [isRestricted, setIsRestricted] = useState(false);
+
+  useEffect(() => {
+    if (!photographer?.id) return;
+    setCheckingRestriction(true);
+    getRestrictionsOn(photographer.id)
+      .then((res) => {
+        const types = res?.restrictedTypes ?? [];
+        setIsRestricted(types.includes(RESTRICTION_TYPES.BOOKING));
+      })
+      .catch(() => setIsRestricted(false)) // fail open — don't block booking on a network hiccup
+      .finally(() => setCheckingRestriction(false));
+  }, [photographer?.id]);
 
   useEffect(() => {
     if (!photographer?.id) return;
@@ -91,6 +108,11 @@ export default function BookingForm({ photographer, onSuccess, onCancel }) {
     e.preventDefault();
     setSubmitError(null);
 
+    if (isRestricted) {
+      setSubmitError("You've been restricted from booking this photographer.");
+      return;
+    }
+
     if (!selected) {
       setSubmitError("Please select an event type.");
       return;
@@ -148,6 +170,48 @@ export default function BookingForm({ photographer, onSuccess, onCancel }) {
             You'll get a confirmation once they accept.
           </p>
           <p className="mt-2 mb-0 text-xs text-slate-400 dark:text-slate-500">Closing in a moment…</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Restricted state ──────────────────────────────────────────────
+  if (checkingRestriction) {
+    return (
+      <div className="px-6 sm:px-10 pb-10 pt-6 font-sans">
+        <div className="flex items-center justify-center py-16">
+          <div className="w-6 h-6 border-2 border-slate-300 dark:border-slate-600 border-t-sky-500 rounded-full animate-spin" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isRestricted) {
+    return (
+      <div className="px-6 sm:px-10 pb-10 pt-6 font-sans">
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center gap-3">
+          <div className="mb-2">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="18" fill="#f43f5e" />
+              <line x1="12" y1="12" x2="24" y2="24" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+              <line x1="24" y1="12" x2="12" y2="24" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          </div>
+          <p className="m-0 text-lg font-semibold text-rose-600 dark:text-rose-400">
+            You've been restricted from booking this photographer
+          </p>
+          <p className="m-0 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            {photographerData.name ?? "This photographer"} has restricted you from sending booking requests.
+          </p>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="mt-3 px-5 py-2.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg text-[15px] cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+            >
+              Close
+            </button>
+          )}
         </div>
       </div>
     );
@@ -238,20 +302,6 @@ export default function BookingForm({ photographer, onSuccess, onCancel }) {
               ))}
             </div>
           )}
-
-          {/* Add custom */}
-          {/* <div className="flex gap-2 mt-2">
-            <input
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCustom())}
-              placeholder="Add a custom type…"
-              className="flex-1 box-border px-2.5 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none"
-            />
-            <button type="button" onClick={addCustom} className="px-3 rounded-lg bg-sky-500 text-white text-sm font-medium">
-              + Add
-            </button>
-          </div> */}
 
           {/* Legend + selection summary */}
           <div className="flex gap-4 mt-2.5">

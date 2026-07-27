@@ -33,6 +33,7 @@ import { HiOutlineSparkles, HiOutlineFlag } from "react-icons/hi";
 import AdBanner from "../../admin/banner/AdBanner";
 import ReportModal from "../../admin/report/ReportModel"; 
 import { REPORT_CONTEXT_TYPES } from "../../../constants/reportConstants";
+import AllShareModal from "../chat/AllShareModel";
 
 // ── Pin cover grid (same logic as PhotographersSection) ──────────────────────
 const PinGrid = ({ pins = [], height = 280 }) => {
@@ -165,6 +166,7 @@ const Profile = () => {
   const [reviews, setReviews] = useState([]);
   const [ratingSummary, setRatingSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -312,7 +314,7 @@ const Profile = () => {
                   <HiOutlineFlag className="w-4 h-4" /> Report
                 </button>
                 <button
-                  onClick={() => { handleShare(); setMenuOpen(false); }}
+                  onClick={() => { setShowShareModal(true); setMenuOpen(false); }}
                   className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
                 >
                   <Share2 className="w-4 h-4" /> Share
@@ -513,6 +515,17 @@ const Profile = () => {
           contextType={REPORT_CONTEXT_TYPES.PROFILE}
           contextId={null}
           onClose={() => setShowReportModal(false)}
+        />
+      )}
+
+      {showShareModal && (
+        <AllShareModal
+          item={photographer}
+          type="profile"
+          currentUserId={currentUser?.id}
+          onClose={() => setShowShareModal(false)}
+          onSent={() => {}}
+          previewImages={coverPins.map(p => p.imageUrl)}
         />
       )}
       

@@ -4,12 +4,11 @@ import {
     HiOutlineExternalLink,
     HiOutlineExclamationCircle,
     HiOutlineCheckCircle,
-    HiOutlineChevronLeft,
-    HiOutlineChevronRight,
     HiOutlinePhotograph,
     HiOutlineX,
 } from 'react-icons/hi';
 import { getAllBanners, removeBanner } from '../../../services/adsAdminService';
+import Pagination from '../../../ui/Pagination';
 
 const money = (n) => `Rs ${(n ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
@@ -79,13 +78,14 @@ const RemoveModal = ({ banner, onClose, onConfirm }) => {
 };
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const BannerList = ({ onAction, onPreview }) => {
     const [banners, setBanners] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [page, setPage] = useState(0);
+    const [pageSize, setPageSize] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
     const [removeTarget, setRemoveTarget] = useState(null);
     const [actingId, setActingId] = useState(null);
@@ -96,10 +96,10 @@ const BannerList = ({ onAction, onPreview }) => {
         setTimeout(() => setToast(''), 3000);
     };
 
-    const load = async (pageNum = 0) => {
+    const load = async (pageNum = 0, size = pageSize) => {
         setLoading(true);
         try {
-            const data = await getAllBanners(pageNum, PAGE_SIZE);
+            const data = await getAllBanners(pageNum, size);
             setBanners(data.content ?? data ?? []);
             setTotalPages(data.totalPages ?? 1);
         } catch {
@@ -109,7 +109,12 @@ const BannerList = ({ onAction, onPreview }) => {
         }
     };
 
-    useEffect(() => { load(page); }, [page]);
+    useEffect(() => { load(page, pageSize); }, [page, pageSize]);
+
+    const handlePageSizeChange = (size) => {
+        setPageSize(size);
+        setPage(0);
+    };
 
     const handleRemoveConfirm = async (reason) => {
         const banner = removeTarget;
@@ -236,20 +241,17 @@ const BannerList = ({ onAction, onPreview }) => {
                     </table>
                 </div>
 
-                {/* Pagination */}
+                {/* Pagination — shared component, 1-indexed */}
                 {!loading && totalPages > 1 && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-50">
-                        <p className="text-xs text-slate-400">Page {page + 1} of {totalPages}</p>
-                        <div className="flex items-center gap-1">
-                            <button disabled={page === 0} onClick={() => setPage(p => p - 1)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all">
-                                <HiOutlineChevronLeft className="w-4 h-4" />
-                            </button>
-                            <button disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all">
-                                <HiOutlineChevronRight className="w-4 h-4" />
-                            </button>
-                        </div>
+                    <div className="px-4 border-t border-slate-50">
+                        <Pagination
+                            currentPage={page + 1}
+                            totalPages={totalPages}
+                            onPageChange={(p) => setPage(p - 1)}
+                            showPageSize
+                            pageSize={pageSize}
+                            onPageSizeChange={handlePageSizeChange}
+                        />
                     </div>
                 )}
             </div>

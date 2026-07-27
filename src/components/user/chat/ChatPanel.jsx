@@ -17,6 +17,10 @@ import PackageMessageCard from '../../photographer/booking/PackageMessageCard';
 import ReportModal from '../../admin/report/ReportModel'; 
 import { REPORT_CONTEXT_TYPES } from '../../../constants/reportConstants';
 import { useAuth } from '../../../context/AuthContext';
+import { CheckCircle } from 'lucide-react';
+import Preview from './Preview';
+import AlbumCardMessage from './AlbumCardMessage';
+import { useNavigate } from 'react-router-dom';
 
 const formatTime = (iso) => {
     if (!iso) return '';
@@ -51,6 +55,85 @@ const groupMessagesByDate = (messages) => {
 const initials = (name) =>
     name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() ?? '?';
 
+const SHARE_CARD_PREFIX = '@@SHARE_CARD@@';
+
+const parseShareCard = (text) => {
+    if (!text?.startsWith(SHARE_CARD_PREFIX)) return null;
+    try {
+        return JSON.parse(text.slice(SHARE_CARD_PREFIX.length));
+    } catch {
+        return null;
+    }
+};
+
+const ShareCardMessage = ({ data }) => {
+    const { url, title, avatar, verified, images = [] } = data;
+    return (
+        <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm w-[260px]">
+            <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="block bg-sky-500 hover:bg-sky-400 text-white text-xs font-medium px-3 py-2 underline break-all transition"
+            >
+                {url}
+            </a>
+            <div className="flex items-center gap-2 px-3 py-2 bg-slate-900 dark:bg-black">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-violet-400 flex items-center justify-center overflow-hidden flex-shrink-0">
+                    {avatar
+                        ? <img src={avatar} alt="" className="w-full h-full object-cover" />
+                        : <span className="text-white text-[10px] font-bold">{title?.slice(0, 2).toUpperCase()}</span>
+                    }
+                </div>
+                <p className="text-white text-sm font-semibold truncate flex items-center gap-1">
+                    {title}
+                    {verified && <CheckCircle className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />}
+                </p>
+            </div>
+            {images.length > 0 && (
+                <div className="grid grid-cols-3 gap-0.5 bg-black">
+                    {images.slice(0, 6).map((src, i) => (
+                        <img key={i} src={src} alt="" className="w-full aspect-square object-cover" />
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
+const WorkshopCardMessage = ({ data, onOpen }) => {
+    const { title, images = [], location, workshopDate, price } = data;
+    const formattedDate = workshopDate
+        ? new Date(workshopDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        : null;
+
+    return (
+        <div
+            onClick={onOpen}
+            role="button"
+            className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm w-[260px] cursor-pointer hover:border-sky-400 dark:hover:border-sky-600 transition"
+        >
+            {images[0] && (
+                <img src={images[0]} alt="" className="w-full h-28 object-cover" />
+            )}
+            <div className="px-3 py-2.5 bg-white dark:bg-slate-900">
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+                    {title}
+                </p>
+                <div className="flex flex-col gap-0.5 mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    {formattedDate && <span>{formattedDate}</span>}
+                    {location && <span className="truncate">{location}</span>}
+                    {price != null && (
+                        <span className="text-sky-500 dark:text-sky-400 font-medium">
+                            NPR {Number(price).toLocaleString()}
+                        </span>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const ChatPanel = ({
     currentUser,
     otherUser,
@@ -61,6 +144,7 @@ const ChatPanel = ({
     onIncomingMessage,
     onIncomingTyping,
 }) => {
+    const navigate = useNavigate();
     const [messages,      setMessages]      = useState([]);
     const [newMessage,    setNewMessage]    = useState('');
     const [loading,       setLoading]       = useState(true);
@@ -75,6 +159,7 @@ const ChatPanel = ({
     const [sidePanelOpen, setSidePanelOpen] = useState(false);
     const [actionLoading, setActionLoading] = useState(null);
     const [actionDone,    setActionDone]    = useState(null);
+    const [previewUrl, setPreviewUrl] = useState(null);
     const { refreshUnreadCount } = useAuth();
 
     const [packageActionLoading, setPackageActionLoading] = useState({});
@@ -347,11 +432,23 @@ const ChatPanel = ({
 
         if (imageFile) {
             setSending(true);
+            const caption = newMessage.trim();
             try {
-                const sent = await sendImageMessage(otherUser.id, imageFile);
-                setMessages(prev => [...prev, sent]);
+                const sentImg = await sendImageMessage(otherUser.id, imageFile);
+                setMessages(prev => [...prev, sentImg]);
                 setImageFile(null);
                 setImagePreview(null);
+                setNewMessage('');
+
+                if (caption) {
+                    const sentText = await sendMessage(otherUser.id, caption);
+                    setMessages(prev => [...prev, sentText]);
+                    setLastPollTime(sentText.sentAt ?? sentText.createdAt ?? new Date().toISOString());
+                } else {
+                    setLastPollTime(sentImg.sentAt ?? sentImg.createdAt ?? new Date().toISOString());
+                }
+
+                if (!conversationId && sentImg.conversationId) onConversationCreated?.(sentImg.conversationId);
                 onNewMessage?.();
             } catch (err) {
                 console.error('Failed to send image', err);
@@ -497,6 +594,7 @@ const ChatPanel = ({
                             const msg         = item._msg;
                             const isMe        = String(msg.senderId) === String(currentUser.id);
                             const packageData = getPackageData(msg);
+                            const shareCard   = !packageData && parseShareCard(msg.text);
                             const isPackageEcho =
                                 !packageData &&
                                 (msg.messageType === 'PACKAGE' || msg.bookingPackageId != null) &&
@@ -525,19 +623,38 @@ const ChatPanel = ({
                                     {/* Bubble / card */}
                                     <div className={packageData ? 'w-[300px] max-w-[85%]' : 'max-w-[68%]'}>
                                         {packageData ? (
-                                            <PackageMessageCard
-                                                pkg={packageData}
-                                                isMe={isMe}
-                                                onConfirm={handlePackageConfirm}
-                                                onNegotiate={handlePackageNegotiate}
-                                                onAcceptCounter={handlePackageAcceptCounter}
-                                                onReCounter={handlePackageReCounter}
-                                                loadingAction={packageActionLoading[packageData.id]}
-                                            />
-                                        ) : msg.imageUrl ? (
+                                            <div className="flex flex-col gap-1">
+                                                <p className={`text-[11px] font-semibold uppercase tracking-wider px-1 ${
+                                                    isMe ? 'text-right text-sky-500 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'
+                                                }`}>
+                                                    {packageData.packageType === 'PREMIUM' ? '⭐ Premium Package' : '⚡ Custom Package'}
+                                                </p>
+                                                <PackageMessageCard
+                                                    pkg={packageData}
+                                                    isMe={isMe}
+                                                    onConfirm={handlePackageConfirm}
+                                                    onNegotiate={handlePackageNegotiate}
+                                                    onAcceptCounter={handlePackageAcceptCounter}
+                                                    onReCounter={handlePackageReCounter}
+                                                    loadingAction={packageActionLoading[packageData.id]}
+                                                />
+                                            </div>
+                                        ) : shareCard ? (
+                                                shareCard.type === 'album' ? (
+                                                    <AlbumCardMessage data={shareCard} />
+                                                ) : shareCard.type === 'workshop' ? (
+                                                    <WorkshopCardMessage
+                                                        data={shareCard}
+                                                        onOpen={() => navigate(`/workshops/${shareCard.itemId}`)}
+                                                    />
+                                                ) : (
+                                                    <ShareCardMessage data={shareCard} />
+                                                )
+                                            ) : msg.imageUrl ? (
                                             <img
                                                 src={msg.imageUrl}
                                                 alt="img"
+                                                onClick={() => setPreviewUrl(msg.imageUrl)}
                                                 className={`w-48 h-auto rounded-2xl object-contain shadow-sm ${isMe ? 'rounded-br-sm' : 'rounded-bl-sm'}`}
                                             />
                                         ) : (
@@ -617,7 +734,6 @@ const ChatPanel = ({
                             onChange={handleInputChange}
                             onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend(e)}
                             placeholder={`Message ${otherUser?.fullName?.split(' ')[0] ?? ''}…`}
-                            disabled={!!imageFile}
                             className="flex-1 px-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-300 dark:focus:ring-sky-500/30 focus:border-transparent transition disabled:opacity-50"
                         />
                         <button
@@ -741,6 +857,7 @@ const ChatPanel = ({
                     onClose={() => setShowReportModal(false)}
                 />
             )}
+            <Preview imageUrl={previewUrl} onClose={() => setPreviewUrl(null)} />
         </div>
     );
 };

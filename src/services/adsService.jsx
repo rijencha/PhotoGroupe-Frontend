@@ -1,13 +1,17 @@
 const API_BASE = "http://localhost:8080/api/users/ads";
 
-const getAuthHeaders = () => ({
-  Authorization: `Bearer ${localStorage.getItem("AUTH_TOKEN")}`,
-});
+const getAuthHeaders = () => {
+  const token = localStorage.getItem("AUTH_TOKEN");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
-const getJsonAuthHeaders = () => ({
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${localStorage.getItem("AUTH_TOKEN")}`,
-});
+const getJsonAuthHeaders = () => {
+  const token = localStorage.getItem("AUTH_TOKEN");
+  return {
+    "Content-Type": "application/json",
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+};
 
 export const createBanner = async ({ image, title, targetUrl, slot, days }) => {
   const formData = new FormData();

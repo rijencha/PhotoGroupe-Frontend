@@ -159,3 +159,40 @@ export const releaseBookingPayment = async (bookingId) => {
   });
   return handleResponse(response);
 };
+
+/**
+ * Admin: fetch all bookings, optionally filtered by status, paginated.
+ * @param {Object} [options]
+ * @param {string} [options.status]  - BookingStatus enum value (PENDING, CONFIRMED, COMPLETED, CANCELLED, REJECTED)
+ * @param {number} [options.page=0]
+ * @param {number} [options.size=10]
+ * @returns {Promise<Object>} paginated booking list
+ */
+export const getAllBookingsAdmin = async ({ status, page = 0, size = 10 } = {}) => {
+  const params = new URLSearchParams({ page, size });
+  if (status) params.set("status", status);
+
+  const response = await fetch(`${API_BASE}/bookings/admin/all?${params.toString()}`, {
+    headers: getAuthHeaders(),
+  });
+  return handleResponse(response);
+};
+
+/**
+ * Admin: force cancel a booking, optionally penalizing client/photographer/both
+ * with a temporary booking restriction.
+ * @param {number|string} bookingId
+ * @param {Object} [options]
+ * @param {string} [options.reason]
+ * @param {"CLIENT"|"PHOTOGRAPHER"|"BOTH"|"NONE"} [options.penalizeParty="NONE"]
+ * @param {number} [options.penaltyDays=10]
+ * @returns {Promise<Object>} updated booking
+ */
+export const adminForceCancelBooking = async (bookingId, { reason, penalizeParty, penaltyDays } = {}) => {
+  const response = await fetch(`${API_BASE}/bookings/admin/${bookingId}/force-cancel`, {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ reason, penalizeParty, penaltyDays }),
+  });
+  return handleResponse(response);
+};

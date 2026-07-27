@@ -30,7 +30,6 @@ import AuthForm from './components/user/auth/AuthTabs';
 
 import Profile from './components/user/booking/Profile';
 import PhotographerList from './pages/user/PhotographerList';
-// import PhotographersSection from './components/user/booking/PhotographersSection';
 import CategoryPage from './pages/user/CategoryPage';
 import OAuthCallback from './pages/user/OAuthCallback';
 import FollowList from './pages/user/FollowList';
@@ -67,12 +66,21 @@ import AdsRevenueOverview from './components/admin/adsmgmt/AdsRevenueOverview';
 import Banner from './pages/admin/ads/Banner';
 import Boost from './pages/admin/ads/Boost';
 import RequestWithdrawal from './pages/admin/RequestWithdrawal';
+import EventManagement from './pages/admin/EventManagement/EventManagement';
+// import BookingList from './pages/admin/booking&workshop/BookingManagement';
+// import WorkshopList from './pages/admin/booking&workshop/WorkshopManagement';
+import Report from './pages/admin/Report';
+import BookingManagement from './pages/admin/booking&workshop/BookingManagement';
+import WorkshopManagement from './pages/admin/booking&workshop/WorkshopManagement';
+import AboutUs from './pages/Aboutus';
+import ExplorePin from './pages/ExplorePin';
 
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/about" element={<AboutUs />} />
         <Route path="/oauth2/callback" element={<OAuthCallback />} />
         {/* <Route path="/forgot-password" element={<ForgotPassword />} /> */}
         <Route path="/payment/esewa" element={<Payment/>} />
@@ -179,7 +187,7 @@ function App() {
           <ProtectedRoute roles={[ROLES.ADMIN, ROLES.SUPER_ADMIN]}>
           <AdminLayout />
           </ProtectedRoute>}>
-        <Route index element={<Dashboard />} />
+            <Route index element={<Dashboard />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="pins" element={<ManagePins />} /> 
             <Route path="categories" element={<ManageCategories />} />
@@ -192,6 +200,10 @@ function App() {
             <Route path="ads/banners" element={<Banner />} />
             <Route path="ads/boosts" element={<Boost />} />
             <Route path="withdrawals" element={<RequestWithdrawal />} /> 
+            <Route path="reports" element={<Report />} /> 
+            <Route path="/admin/users/events" element={<EventManagement />} />
+            <Route path="/admin/photographers/bookings" element={<BookingManagement />} />
+            <Route path="/admin/photographers/workshops" element={<WorkshopManagement />} />
 
             {/* superadmin */}
             <Route path="superDashboard" element={<ProtectedRoute roles={[ROLES.SUPER_ADMIN]}>

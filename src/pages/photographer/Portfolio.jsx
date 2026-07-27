@@ -26,12 +26,12 @@ import SpecializationList from '../../components/photographer/specilization/Spec
 
 // ─── Shimmer base ─────────────────────────────────────────────────────────────
 const Shimmer = ({ className = '' }) => (
-    <div className={`bg-slate-100 animate-pulse rounded-lg ${className}`} />
+    <div className={`bg-slate-100 dark:bg-slate-800 animate-pulse rounded-lg ${className}`} />
 );
 
 // ─── Skeleton: Category Card ───────────────────────────────────────────────────
 const CategoryCardSkeleton = () => (
-    <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden">
+    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden">
         <div className="flex gap-0.5 h-40 w-full overflow-hidden">
             <Shimmer className="flex-1 rounded-none" />
             <div className="flex flex-col gap-0.5 w-[46%]">
@@ -105,23 +105,23 @@ const EditProfileModal = ({ photographer, onClose, onSave, onPictureUpdated }) =
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4"
             onClick={(e) => e.target === e.currentTarget && onClose()}
         >
-            <div className="bg-white rounded-2xl w-full max-w-md mx-4 p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-white dark:bg-neutral-900 rounded-2xl w-full max-w-md mx-4 p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-lg font-semibold text-slate-800">Edit profile</h2>
-                    <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
-                        <HiOutlineX className="w-5 h-5 text-slate-500" />
+                    <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Edit profile</h2>
+                    <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <HiOutlineX className="w-5 h-5 text-slate-500 dark:text-slate-400" />
                     </button>
                 </div>
 
                 {/* ── Profile picture ── */}
                 <div className="flex items-center gap-4 mb-5">
-                    <div className="w-16 h-16 rounded-full overflow-hidden bg-sky-100 flex-shrink-0">
+                    <div className="w-16 h-16 rounded-full overflow-hidden bg-sky-100 dark:bg-sky-950/40 flex-shrink-0">
                         {picPreview
                             ? <img src={picPreview} className="w-full h-full object-cover" alt="" />
-                            : <div className="w-full h-full flex items-center justify-center text-sky-600 font-semibold">?</div>
+                            : <div className="w-full h-full flex items-center justify-center text-sky-600 dark:text-sky-400 font-semibold">?</div>
                         }
                     </div>
-                    <label className="text-sm font-medium text-sky-600 hover:text-sky-700 cursor-pointer">
+                    <label className="text-sm font-medium text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer">
                         Change photo
                         <input type="file" accept="image/*" onChange={handlePicChosen} className="hidden" />
                     </label>
@@ -129,36 +129,36 @@ const EditProfileModal = ({ photographer, onClose, onSave, onPictureUpdated }) =
 
                 <div className="space-y-3">
                     <div>
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Location</label>
+                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Location</label>
                         <input
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
-                            className="mt-1 w-full text-sm border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-slate-400"
+                            className="mt-1 w-full text-sm border border-slate-200 dark:border-slate-700 dark:bg-black rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-slate-400 dark:focus:border-slate-500"
                         />
                     </div>
                     <div>
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Bio</label>
+                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Bio</label>
                         <textarea
                             value={bio}
                             onChange={(e) => setBio(e.target.value)}
                             rows={3}
-                            className="mt-1 w-full text-sm border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:border-slate-400 resize-none"
+                            className="mt-1 w-full text-sm border border-slate-200 dark:border-slate-700 dark:bg-black rounded-xl px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-slate-400 dark:focus:border-slate-500 resize-none"
                         />
                     </div>
-                    {error && <p className="text-xs text-red-500">{error}</p>}
+                    {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
                 </div>
                 <div className="flex gap-2 mt-5">
                     <button
                         onClick={onClose}
                         disabled={saving}
-                        className="flex-1 py-2.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-60"
+                        className="flex-1 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-60"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={saving}
-                        className="flex-1 py-2.5 text-sm font-medium text-white bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                        className="flex-1 py-2.5 text-sm font-medium text-white bg-slate-800 dark:bg-sky-500 rounded-xl hover:bg-slate-700 dark:hover:bg-sky-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                     >
                         <HiOutlineCheck className="w-4 h-4" />
                         {uploadingPic ? 'Uploading photo…' : saving ? 'Saving…' : 'Save'}
@@ -170,8 +170,6 @@ const EditProfileModal = ({ photographer, onClose, onSave, onPictureUpdated }) =
 };
 
 // ─── Build real category groupings from the photographer's own pins ──────────
-// Pins with no category collapse into an 'Uncategorized' bucket, which is
-// rendered separately (as a flat grid at the bottom) rather than as a card.
 function buildCategories(pins) {
     const map = {};
     for (const pin of pins) {
@@ -202,8 +200,8 @@ const CategoryCover = ({ topPhotos }) => {
         photo ? (
             <img src={photo.imageUrl} alt="" className="w-full h-full object-cover" />
         ) : (
-            <div className="w-full h-full bg-slate-100 flex items-center justify-center">
-                <HiOutlinePhotograph className={`${iconSize} text-slate-300`} />
+            <div className="w-full h-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                <HiOutlinePhotograph className={`${iconSize} text-slate-300 dark:text-slate-600`} />
             </div>
         );
 
@@ -228,26 +226,26 @@ const CategoryCover = ({ topPhotos }) => {
 const CategoryCard = ({ category, onClick }) => (
     <button
         onClick={() => onClick(category)}
-        className="group relative bg-white border border-slate-100 rounded-2xl overflow-hidden hover:border-slate-200 hover:shadow-sm transition-all text-left w-full"
+        className="group relative bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-sm dark:hover:shadow-none transition-all text-left w-full"
     >
         <CategoryCover topPhotos={category.topPhotos} />
         <div className="absolute inset-0 top-0 h-40 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors pointer-events-none" />
         <div className="p-3.5">
             <div className="flex items-center justify-between mb-2">
-                <p className="text-sm font-semibold text-slate-700">{category.name}</p>
-                <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{category.name}</p>
+                <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-full">
                     {category.count} photos
                 </span>
             </div>
             <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-xs text-slate-400">
-                    <HiOutlineEye className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="font-medium text-slate-600">{category.totalViews.toLocaleString()}</span>
+                <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                    <HiOutlineEye className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                    <span className="font-medium text-slate-600 dark:text-slate-300">{category.totalViews.toLocaleString()}</span>
                     <span>views</span>
                 </span>
-                <span className="flex items-center gap-1 text-xs text-slate-400">
-                    <HiOutlineHeart className="w-3.5 h-3.5 text-rose-400" />
-                    <span className="font-medium text-slate-600">{category.totalLikes.toLocaleString()}</span>
+                <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+                    <HiOutlineHeart className="w-3.5 h-3.5 text-rose-400 dark:text-rose-500" />
+                    <span className="font-medium text-slate-600 dark:text-slate-300">{category.totalLikes.toLocaleString()}</span>
                     <span>likes</span>
                 </span>
             </div>
@@ -264,21 +262,21 @@ const RatingSummaryCard = ({ avg, totalRatings, reviews }) => {
     });
 
     return (
-        <div className="rounded-2xl border border-slate-100 bg-white px-10 py-5">
+        <div className="rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-black px-10 py-5">
             <div className="flex items-center gap-5">
                 <div className="flex flex-col items-center flex-shrink-0">
-                    <span className="text-5xl font-extrabold text-slate-800 leading-none tracking-tight">
+                    <span className="text-5xl font-extrabold text-slate-800 dark:text-slate-100 leading-none tracking-tight">
                         {avg > 0 ? Number(avg).toFixed(1) : "—"}
                     </span>
                     <div className="flex gap-0.5 mt-2">
                         {[1, 2, 3, 4, 5].map((n) => (
                             <Star
                                 key={n}
-                                className={`w-4 h-4 ${n <= Math.round(avg) ? "fill-sky-400 text-sky-400" : "text-slate-200"}`}
+                                className={`w-4 h-4 ${n <= Math.round(avg) ? "fill-sky-400 text-sky-400" : "text-slate-200 dark:text-slate-700"}`}
                             />
                         ))}
                     </div>
-                    <span className="text-xs text-slate-400 mt-1.5 whitespace-nowrap">
+                    <span className="text-xs text-slate-400 dark:text-slate-500 mt-1.5 whitespace-nowrap">
                         {totalRatings.toLocaleString()} rating{totalRatings !== 1 ? "s" : ""}
                     </span>
                 </div>
@@ -286,14 +284,14 @@ const RatingSummaryCard = ({ avg, totalRatings, reviews }) => {
                 <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                     {distribution.map(({ star, count, pct }) => (
                         <div key={star} className="flex items-center gap-2">
-                            <span className="text-xs font-medium text-slate-500 w-2 flex-shrink-0">{star}</span>
-                            <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 w-2 flex-shrink-0">{star}</span>
+                            <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                 <div
-                                    className="h-full rounded-full bg-sky-400 transition-all duration-500"
+                                    className="h-full rounded-full bg-sky-400 dark:bg-sky-500 transition-all duration-500"
                                     style={{ width: `${pct}%` }}
                                 />
                             </div>
-                            <span className="text-xs text-slate-400 w-6 text-right flex-shrink-0">{count}</span>
+                            <span className="text-xs text-slate-400 dark:text-slate-500 w-6 text-right flex-shrink-0">{count}</span>
                         </div>
                     ))}
                 </div>
@@ -304,17 +302,17 @@ const RatingSummaryCard = ({ avg, totalRatings, reviews }) => {
 
 // ─── Review Card ────────────────────────────────────────────────────────────────
 const ReviewCard = ({ review }) => (
-    <div className="rounded-xl border border-slate-100 bg-white p-6">
+    <div className="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-black p-6">
         <div className="flex items-start justify-between gap-3 mb-2">
             <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-sky-100 text-sky-700 text-xs font-semibold flex items-center justify-center flex-shrink-0 overflow-hidden">
+                <div className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 text-xs font-semibold flex items-center justify-center flex-shrink-0 overflow-hidden">
                     {review.reviewerProfilePicture
                         ? <img src={review.reviewerProfilePicture} className="w-full h-full object-cover" alt="" />
                         : review.reviewerUsername?.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                    <p className="text-sm font-medium text-slate-800 leading-none">{review.reviewerUsername}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-sm font-medium text-slate-800 dark:text-slate-100 leading-none">{review.reviewerUsername}</p>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                         {new Date(review.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </p>
                 </div>
@@ -324,27 +322,26 @@ const ReviewCard = ({ review }) => (
                     {[1, 2, 3, 4, 5].map((n) => (
                         <Star
                             key={n}
-                            className={`w-3.5 h-3.5 ${n <= review.rating ? "fill-sky-400 text-sky-400" : "text-slate-200"}`}
+                            className={`w-3.5 h-3.5 ${n <= review.rating ? "fill-sky-400 text-sky-400" : "text-slate-200 dark:text-slate-700"}`}
                         />
                     ))}
                 </div>
             )}
         </div>
         {review.comment && (
-            <p className="text-sm text-slate-600 leading-relaxed">{review.comment}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{review.comment}</p>
         )}
     </div>
 );
 
-// ─── Cover mosaic (hero banner behind the avatar — renamed from the old
-//     local `PinGrid` so it doesn't collide with the real, imported PinGrid) ──
+// ─── Cover mosaic (hero banner behind the avatar) ─────────────────────────────
 const CoverMosaic = ({ pins = [], height = 280 }) => {
   const count = Math.min(pins.length, 6);
   return (
     <div className="relative w-full overflow-hidden rounded-2xl" style={{ height }}>
       {count === 0 && (
-        <div className="w-full h-full bg-slate-200 flex items-center justify-center">
-          <ImageIcon className="w-8 h-8 text-slate-300" />
+        <div className="w-full h-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center">
+          <ImageIcon className="w-8 h-8 text-slate-300 dark:text-slate-600" />
         </div>
       )}
       {count === 1 && <img src={pins[0].imageUrl} alt="" className="w-full h-full object-cover" />}
@@ -391,7 +388,7 @@ const Portfolio = () => {
     const navigate = useNavigate();
     const [photographer, setPhotographer]     = useState(null);
     const [coverPins, setCoverPins]           = useState([]);
-    const [userPins, setUserPins]             = useState([]);       // ← the photographer's own pins, real data
+    const [userPins, setUserPins]             = useState([]);
     const [ratingSummary, setRatingSummary]   = useState(null);
     const [profileLoading, setProfileLoading] = useState(true);
     const [editOpen, setEditOpen]             = useState(false);
@@ -450,7 +447,7 @@ const Portfolio = () => {
 
     const handleCategorySelect = (cat) => {
         setSelectedCategory(cat.name);
-        triggerContentLoad(400); // real filter is instant client-side, keep the transition brief
+        triggerContentLoad(400);
     };
 
     const handleBackToCategories = () => {
@@ -458,14 +455,8 @@ const Portfolio = () => {
         triggerContentLoad(300);
     };
 
-    // Real categories, grouped from the photographer's own pins. This
-    // recomputes automatically whenever userPins changes (e.g. right after a
-    // new pin is uploaded), so the category-wise grid always stays in sync.
     const categories = useMemo(() => buildCategories(userPins), [userPins]);
 
-    // Category cards only ever show "real" categories — pins with no
-    // category are pulled out and rendered as a flat grid at the bottom
-    // instead of getting their own card.
     const displayCategories = categories.filter((c) => c.name !== 'Uncategorized');
     const uncategorizedPins = useMemo(
         () => userPins.filter((p) => !p.categoryName),
@@ -512,7 +503,7 @@ const Portfolio = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 dark:bg-black">
             {showUpload && createPortal(
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-sm p-4 overflow-y-auto">
                     <div className="w-full max-w-3xl my-8">
@@ -546,7 +537,7 @@ const Portfolio = () => {
                 <CoverMosaic pins={coverPins} height={320} />
                 <button
                     onClick={() => navigate(-1)}
-                    className="absolute top-4 left-4 z-10 flex items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-sm px-3 py-1.5 text-sm text-slate-700 hover:bg-white transition shadow-sm"
+                    className="absolute top-4 left-4 z-10 flex items-center gap-1.5 rounded-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-900 transition shadow-sm"
                 >
                     <ChevronLeft className="w-4 h-4" /> Back
                 </button>
@@ -555,7 +546,7 @@ const Portfolio = () => {
             <div className="-mt-12 relative z-10 pt-4 px-8 sm:px-8 md:px-12">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
                     <div className="flex items-center gap-4">
-                        <div className="w-24 h-24 rounded-xl border-2 border-white bg-sky-100 text-sky-700 font-semibold flex items-center justify-center overflow-hidden shadow-md flex-shrink-0">
+                        <div className="w-24 h-24 rounded-xl border-2 border-white dark:border-slate-900 bg-sky-100 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 font-semibold flex items-center justify-center overflow-hidden shadow-md flex-shrink-0">
                             {photographer?.profilePicture
                                 ? <img src={photographer.profilePicture} className="w-full h-full object-cover" alt={photographer.fullName} />
                                 : <span className="text-lg">{profileLoading ? "" : initials}</span>
@@ -563,27 +554,27 @@ const Portfolio = () => {
                         </div>
                         <div className="mt-6">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <h1 className="text-2xl font-semibold text-slate-800">
+                                <h1 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">
                                     {profileLoading ? "Loading…" : photographer?.fullName ?? "My portfolio"}
                                 </h1>
                                 {photographer?.verified && (
-                                    <span className="flex items-center gap-1 text-xs bg-sky-50 text-sky-600 border border-sky-100 rounded-full px-2 py-0.5 font-medium">
+                                    <span className="flex items-center gap-1 text-xs bg-sky-50 dark:bg-sky-950 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-900 rounded-full px-2 py-0.5 font-medium">
                                         <CheckCircle className="w-3 h-3" /> Verified
                                     </span>
                                 )}
                                 {photographer && !photographer.accountNonLocked && (
-                                    <span className="flex items-center gap-1 text-xs bg-red-50 text-red-500 border border-red-100 rounded-full px-2 py-0.5 font-medium">
+                                    <span className="flex items-center gap-1 text-xs bg-red-50 dark:bg-red-950 text-red-500 dark:text-red-400 border border-red-100 dark:border-red-900 rounded-full px-2 py-0.5 font-medium">
                                         <Shield className="w-3 h-3" /> Suspended
                                     </span>
                                 )}
                             </div>
                             {photographer?.location && (
-                                <p className="flex items-center gap-1 text-sm text-slate-400 mt-1">
+                                <p className="flex items-center gap-1 text-sm text-slate-400 dark:text-slate-500 mt-1">
                                     <MapPin className="w-3.5 h-3.5" /> {photographer.location}
                                 </p>
                             )}
                             {photographer?.bio && (
-                                <p className="text-sm text-slate-600 mt-1 max-w-md">{photographer.bio}</p>
+                                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-md">{photographer.bio}</p>
                             )}
                         </div>
                     </div>
@@ -591,7 +582,7 @@ const Portfolio = () => {
                     <div className="flex items-center gap-2 flex-shrink-0">
                         <button
                             onClick={() => setEditOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                         >
                             <Pencil className="w-4 h-4" /> Edit profile
                         </button>
@@ -600,7 +591,7 @@ const Portfolio = () => {
                                 setUploadInitialCategoryId(null);
                                 setShowUpload(true);
                             }}
-                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-500 rounded-xl hover:bg-sky-700 transition-colors"
+                            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-500 dark:bg-sky-500 rounded-xl hover:bg-sky-700 dark:hover:bg-sky-400 transition-colors"
                         >
                             <HiOutlineUpload className="w-4 h-4" /> Upload Photos
                         </button>
@@ -610,8 +601,8 @@ const Portfolio = () => {
                  {!profileLoading && photographer && (
                     <div className="pb-6">
                         <div className="flex items-center gap-2 mb-2">
-                            <HiOutlineSparkles className="h-4 w-4 text-sky-500" />
-                            <h3 className="text-sm font-semibold text-slate-700">Specializations</h3>
+                            <HiOutlineSparkles className="h-4 w-4 text-sky-500 dark:text-sky-400" />
+                            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Specializations</h3>
                         </div>
                         <SpecializationList
                             profileUserId={photographer.id}
@@ -621,10 +612,10 @@ const Portfolio = () => {
                 )}
 
                 {/* Stats row */}
-                <div className="flex items-center gap-6 pb-6 border-b border-slate-100 flex-wrap text-sm text-slate-500">
+                <div className="flex items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800 flex-wrap text-sm text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-1.5">
                         <Star className="w-4 h-4 fill-sky-400 text-sky-400" />
-                        <strong className="text-slate-700 font-semibold">{avg > 0 ? Number(avg).toFixed(1) : "—"}</strong>
+                        <strong className="text-slate-700 dark:text-slate-200 font-semibold">{avg > 0 ? Number(avg).toFixed(1) : "—"}</strong>
                         <span>({totalRatings} ratings)</span>
                     </span>
                     <span>Joined {photographer?.joinedAt
@@ -640,7 +631,7 @@ const Portfolio = () => {
                     {activeSection === 'photos' && selectedCategory && (
                         <button
                             onClick={handleBackToCategories}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                         >
                             <HiOutlineChevronLeft className="w-4 h-4" /> Categories
                         </button>
@@ -648,7 +639,7 @@ const Portfolio = () => {
                 </div>
 
                 <div className="flex justify-center">
-                    <div className="flex items-center gap-6 border-b border-slate-100">
+                    <div className="flex items-center gap-6 border-b border-slate-100 dark:border-slate-800">
                         {[
                             { key: 'photos',  label: 'Photos',  icon: HiOutlinePhotograph },
                             { key: 'albums',  label: 'Albums',  icon: HiOutlineCollection },
@@ -659,8 +650,8 @@ const Portfolio = () => {
                                 onClick={() => handleSectionSwitch(key)}
                                 className={`flex items-center gap-1.5 pb-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
                                     activeSection === key
-                                        ? 'border-sky-500 text-sky-600'
-                                        : 'border-transparent text-slate-400 hover:text-slate-600 hover:border-slate-200'
+                                        ? 'border-sky-500 dark:border-sky-400 text-sky-600 dark:text-sky-400'
+                                        : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:border-slate-200 dark:hover:border-slate-700'
                                 }`}
                             >
                                 <Icon className="w-4 h-4" /> {label}
@@ -672,13 +663,13 @@ const Portfolio = () => {
                 <div className="flex justify-end">
                     {activeSection === 'photos' && selectedCategory && (
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-slate-400 font-medium">{selectedCategory}</span>
+                            <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">{selectedCategory}</span>
                             <button
                                 onClick={() => {
                                     setUploadInitialCategoryId(selectedCategoryObj?.categoryId ?? null);
                                     setShowUpload(true);
                                 }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                             >
                                 <HiOutlinePlus className="w-4 h-4" /> Add photo
                             </button>
@@ -686,7 +677,7 @@ const Portfolio = () => {
                     )}
 
                     {activeSection === 'reviews' && !profileLoading && (
-                        <span className="text-xs text-slate-400 font-medium">
+                        <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">
                             {dedupedReviews.length} review{dedupedReviews.length !== 1 ? 's' : ''}
                         </span>
                     )}
@@ -707,15 +698,13 @@ const Portfolio = () => {
                                 }
                             </div>
 
-                            {/* Pins without a category don't get a card — they show up
-                                as a plain grid at the bottom of the page instead. */}
                             {!loadingContent && uncategorizedPins.length > 0 && (
                                 <div className="mt-8">
                                     <div className="flex items-center gap-2 mb-3">
-                                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                        <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                                             Uncategorized
                                         </p>
-                                        <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full">
+                                        <span className="text-[10px] font-semibold px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-full">
                                             {uncategorizedPins.length}
                                         </span>
                                     </div>
@@ -738,7 +727,7 @@ const Portfolio = () => {
                                 {Array.from({ length: 6 }).map((_, i) => <PhotoCardSkeleton key={i} />)}
                             </div>
                         ) : filteredPins.length === 0 ? (
-                            <p className="text-center py-16 text-sm text-slate-400">No photos in this category.</p>
+                            <p className="text-center py-16 text-sm text-slate-400 dark:text-slate-500">No photos in this category.</p>
                         ) : (
                             <>
                                 <PinGrid
@@ -754,7 +743,7 @@ const Portfolio = () => {
                                         setUploadInitialCategoryId(selectedCategoryObj?.categoryId ?? null);
                                         setShowUpload(true);
                                     }}
-                                    className="mt-3 w-full py-4 rounded-2xl border-2 border-dashed border-slate-200 flex items-center justify-center gap-2 hover:border-slate-300 hover:bg-slate-50 transition-all text-slate-400 hover:text-slate-600"
+                                    className="mt-3 w-full py-4 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-900 transition-all text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300"
                                 >
                                     <HiOutlinePlus className="w-5 h-5" />
                                     <span className="text-sm font-medium">Add photo to {selectedCategory}</span>
@@ -777,13 +766,13 @@ const Portfolio = () => {
             {/* ── Reviews section ── */}
             {activeSection === 'reviews' && (
                 profileLoading ? (
-                    <p className="text-sm text-slate-400 text-center py-16">Loading reviews…</p>
+                    <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-16">Loading reviews…</p>
                 ) : (
                     <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 items-start pb-5">
                         <RatingSummaryCard avg={avg} totalRatings={totalRatings} reviews={dedupedReviews} />
 
                         {dedupedReviews.length === 0 ? (
-                            <p className="text-sm text-slate-400 text-center py-10">No reviews yet.</p>
+                            <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-10">No reviews yet.</p>
                         ) : (
                             <div
                                 className="flex flex-col gap-3 max-h-[560px] overflow-y-auto pr-1 [&::-webkit-scrollbar]:hidden"

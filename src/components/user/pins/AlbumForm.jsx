@@ -13,26 +13,13 @@ const VISIBILITY_OPTIONS = [
 const MAX_TITLE = 60;
 const MAX_DESCRIPTION = 240;
 
-/**
- * AlbumForm
- * Works for both creating a new album and editing an existing one.
- *
- * Pass `album` (an existing album object) to switch the form into edit mode.
- * Leave it undefined/null to create a brand new album.
- *
- * @param {{
- *   album?: { id: number|string, title?: string, description?: string, visibility?: string, coverImageUrl?: string },
- *   onSuccess?: (result: any) => void,
- *   onCancel?: () => void,
- * }} props
- */
 export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel = () => {} }) {
   const isEditMode = Boolean(album && album.id);
 
   const [title, setTitle] = useState(album?.title || "");
   const [description, setDescription] = useState(album?.description || "");
   const [visibility, setVisibility] = useState(album?.visibility || "PUBLIC");
-  const [coverImage, setCoverImage] = useState(null); // new File, if picked
+  const [coverImage, setCoverImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(album?.coverImageUrl || null);
 
   const [errors, setErrors] = useState({});
@@ -43,7 +30,6 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
   const fileInputRef = useRef(null);
   const objectUrlRef = useRef(null);
 
-  // Reset the form whenever we're handed a different album (or switch to create mode)
   useEffect(() => {
     setTitle(album?.title || "");
     setDescription(album?.description || "");
@@ -56,7 +42,6 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [album?.id]);
 
-  // Clean up any object URL we created for a local preview
   useEffect(() => {
     return () => {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
@@ -135,16 +120,16 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-md mx-auto bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden flex flex-col max-h-[90vh]"
+      className="w-full max-w-md mx-auto bg-white dark:bg-black rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden flex flex-col max-h-[90vh]"
     >
       {/* header — fixed */}
-      <div className="shrink-0 px-6 pt-6 pb-4 border-b border-stone-100">
-        <h2 className="flex items-center gap-2 text-xl font-semibold text-stone-900 tracking-tight">
+      <div className="shrink-0 px-6 pt-6 pb-4 border-b border-stone-100 dark:border-stone-800">
+        <h2 className="flex items-center gap-2 text-xl font-semibold text-stone-900 dark:text-white tracking-tight">
           <HiOutlineCollection size={20} />
           {isEditMode ? "Edit album" : "Create an album"}
         </h2>
 
-        <p className="text-sm text-stone-500 mt-0.5">
+        <p className="text-sm text-stone-500 dark:text-stone-400 mt-0.5">
           {isEditMode
             ? "Update the details below."
             : "Give it a name and a cover to get started."}
@@ -154,7 +139,7 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
       <div className="flex-1 scrollbar-hide overflow-y-auto px-6 py-5 space-y-5">
           {/* cover image */}
         <div>
-          <label className="block text-sm font-medium text-stone-700 mb-2">Cover image</label>
+          <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-2">Cover image</label>
           <input
             ref={fileInputRef}
             type="file"
@@ -164,20 +149,20 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
           />
 
           {previewUrl ? (
-            <div className="relative group rounded-xl overflow-hidden aspect-[4/3] bg-stone-100">
+            <div className="relative group rounded-xl overflow-hidden aspect-[4/3] bg-stone-100 dark:bg-stone-900">
               <img src={previewUrl} alt="Album cover preview" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
                 <button
                   type="button"
                   onClick={handlePickImage}
-                  className="text-xs font-medium bg-white/90 hover:bg-white text-stone-800 px-3 py-1.5 rounded-full transition"
+                  className="text-xs font-medium bg-white/90 dark:bg-black/80 hover:bg-white dark:hover:bg-black text-stone-800 dark:text-stone-100 px-3 py-1.5 rounded-full transition"
                 >
                   Replace
                 </button>
                 <button
                   type="button"
                   onClick={handleRemoveImage}
-                  className="text-xs font-medium bg-white/90 hover:bg-white text-red-600 px-3 py-1.5 rounded-full transition"
+                  className="text-xs font-medium bg-white/90 dark:bg-black/80 hover:bg-white dark:hover:bg-black text-red-600 dark:text-red-400 px-3 py-1.5 rounded-full transition"
                 >
                   Remove
                 </button>
@@ -187,23 +172,23 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
             <button
               type="button"
               onClick={handlePickImage}
-              className="w-full aspect-[4/3] rounded-xl border-2 border-dashed border-stone-300 hover:border-sky-500 hover:bg-sky-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-stone-400 hover:text-sky-600"
+              className="w-full aspect-[4/3] rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-700 hover:border-sky-500 dark:hover:border-sky-500 hover:bg-sky-50/40 dark:hover:bg-sky-950/30 transition-colors flex flex-col items-center justify-center gap-2 text-stone-400 dark:text-stone-500 hover:text-sky-600 dark:hover:text-sky-400"
             >
               <ImagePlus size={28} strokeWidth={1.5} />
               <span className="text-sm font-medium">Add a cover photo</span>
-              <span className="text-xs text-stone-400">PNG or JPG, up to 8MB</span>
+              <span className="text-xs text-stone-400 dark:text-stone-500">PNG or JPG, up to 8MB</span>
             </button>
           )}
-          {errors.coverImage && <p className="text-xs text-red-600 mt-1.5">{errors.coverImage}</p>}
+          {errors.coverImage && <p className="text-xs text-red-600 dark:text-red-400 mt-1.5">{errors.coverImage}</p>}
         </div>
 
         {/* title */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="album-title" className="block text-sm font-medium text-stone-700">
+            <label htmlFor="album-title" className="block text-sm font-medium text-stone-700 dark:text-stone-300">
               Title
             </label>
-            <span className="text-xs text-stone-400">
+            <span className="text-xs text-stone-400 dark:text-stone-500">
               {title.length}/{MAX_TITLE}
             </span>
           </div>
@@ -214,20 +199,20 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
             maxLength={MAX_TITLE}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Weekend hikes, Recipes to try…"
-            className={`w-full rounded-lg border px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 outline-none transition focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 ${
-              errors.title ? "border-red-400" : "border-stone-300"
+            className={`w-full rounded-lg border px-3 py-2.5 text-sm text-stone-900 dark:text-white bg-white dark:bg-stone-950 placeholder:text-stone-400 dark:placeholder:text-stone-600 outline-none transition focus:ring-2 focus:ring-sky-500/30 dark:focus:ring-sky-500/20 focus:border-sky-500 ${
+              errors.title ? "border-red-400 dark:border-red-500" : "border-stone-300 dark:border-stone-700"
             }`}
           />
-          {errors.title && <p className="text-xs text-red-600 mt-1.5">{errors.title}</p>}
+          {errors.title && <p className="text-xs text-red-600 dark:text-red-400 mt-1.5">{errors.title}</p>}
         </div>
 
         {/* description */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="album-description" className="block text-sm font-medium text-stone-700">
-              Description <span className="text-stone-400 font-normal">(optional)</span>
+            <label htmlFor="album-description" className="block text-sm font-medium text-stone-700 dark:text-stone-300">
+              Description <span className="text-stone-400 dark:text-stone-500 font-normal">(optional)</span>
             </label>
-            <span className="text-xs text-stone-400">
+            <span className="text-xs text-stone-400 dark:text-stone-500">
               {description.length}/{MAX_DESCRIPTION}
             </span>
           </div>
@@ -238,16 +223,16 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
             onChange={(e) => setDescription(e.target.value)}
             placeholder="What's this album about?"
             rows={3}
-            className={`w-full rounded-lg border px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 outline-none transition resize-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 ${
-              errors.description ? "border-red-400" : "border-stone-300"
+            className={`w-full rounded-lg border px-3 py-2.5 text-sm text-stone-900 dark:text-white bg-white dark:bg-stone-950 placeholder:text-stone-400 dark:placeholder:text-stone-600 outline-none transition resize-none focus:ring-2 focus:ring-sky-500/30 dark:focus:ring-sky-500/20 focus:border-sky-500 ${
+              errors.description ? "border-red-400 dark:border-red-500" : "border-stone-300 dark:border-stone-700"
             }`}
           />
-          {errors.description && <p className="text-xs text-red-600 mt-1.5">{errors.description}</p>}
+          {errors.description && <p className="text-xs text-red-600 dark:text-red-400 mt-1.5">{errors.description}</p>}
         </div>
 
         {/* visibility */}
         <div>
-          <label className="block text-sm font-medium text-stone-700 mb-2">Who can see it</label>
+          <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-2">Who can see it</label>
           <div className="grid grid-cols-3 gap-2">
             {VISIBILITY_OPTIONS.map(({ value, label, hint, icon: Icon }) => {
               const active = visibility === value;
@@ -259,8 +244,8 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
                   onClick={() => setVisibility(value)}
                   className={`flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs font-medium transition ${
                     active
-                      ? "border-sky-500 bg-sky-50 text-sky-700"
-                      : "border-stone-200 text-stone-500 hover:border-stone-300 hover:bg-stone-50"
+                      ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400"
+                      : "border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 hover:border-stone-300 dark:hover:border-stone-600 hover:bg-stone-50 dark:hover:bg-stone-900"
                   }`}
                 >
                   <Icon size={18} strokeWidth={1.75} />
@@ -272,12 +257,12 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
         </div>
 
         {submitError && (
-          <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <div className="text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
             {submitError}
           </div>
         )}
         {justSaved && !submitError && (
-          <div className="flex items-center gap-1.5 text-sm text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-1.5 text-sm text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900 rounded-lg px-3 py-2">
             <Check size={16} />
             {isEditMode ? "Album updated." : "Album created."}
           </div>
@@ -285,19 +270,19 @@ export default function AlbumForm({ album = null, onSuccess = () => {}, onCancel
       </div>
 
       {/* actions */}
-      <div className="shrink-0 px-6 py-4 bg-stone-50 border-t border-stone-100 flex items-center justify-end gap-2">
+      <div className="shrink-0 px-6 py-4 bg-stone-50 dark:bg-stone-950 border-t border-stone-100 dark:border-stone-800 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
           disabled={submitting}
-          className="px-4 py-2 text-sm font-medium text-stone-600 hover:text-stone-900 rounded-lg transition disabled:opacity-50"
+          className="px-4 py-2 text-sm font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white rounded-lg transition disabled:opacity-50"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 dark:bg-sky-600 dark:hover:bg-sky-500 rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {submitting && <Loader2 size={15} className="animate-spin" />}
           {submitting ? "Saving…" : isEditMode ? "Save changes" : "Create album"}

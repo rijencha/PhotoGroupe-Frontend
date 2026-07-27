@@ -93,8 +93,6 @@ export const adminCancelEvent = async (eventId) => {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-// Builds the correct DTO for createEvent:
-// picks from the /types dropdown — standard enum goes to eventType, custom goes to customEventType
 export const buildEventPayload = (formData, eventTypes) => {
     const { type, ...rest } = formData;
     const isStandard = eventTypes.standard.includes(type);  // e.g. "WEDDING"

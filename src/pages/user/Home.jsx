@@ -14,7 +14,7 @@ import Spinner from '../../ui/Spinner';
 import AdBanner from '../../components/admin/banner/AdBanner';
 
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 40;
 
 const Home = () => {
     const { currentUser } = useContext(AuthContext);

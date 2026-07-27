@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -23,6 +23,7 @@ import { useToast } from "../../hooks/useToast";
 import Bidding from "../../components/user/events/Bidding";
 import ConfirmDialog from "../../ui/ConfirmDialog ";
 import ReportModal from "../../components/admin/report/ReportModel";
+import { createPortal } from "react-dom";
 
 /* ---------- shared visual language (matches EventCard) ---------- */
 
@@ -108,6 +109,8 @@ const EventDetail = () => {
   const [showReportModal, setShowReportModal] = useState(false); 
   const [reportTarget, setReportTarget] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false); 
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
+  const menuBtnRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -129,6 +132,14 @@ const EventDetail = () => {
   useEffect(() => {
     load();
   }, [load]);
+
+  const toggleMenu = () => {
+    if (!menuOpen && menuBtnRef.current) {
+      const rect = menuBtnRef.current.getBoundingClientRect();
+      setMenuPos({ top: rect.bottom + 8, left: rect.right - 160 }); // 160 = menu width (w-40)
+    }
+    setMenuOpen((o) => !o);
+  };
 
   const handleCancel = async () => {
     setCancelling(true);
@@ -228,20 +239,24 @@ const EventDetail = () => {
                   <Bookmark size={14} className={saved ? "fill-slate-800 text-slate-800 dark:fill-slate-100 dark:text-slate-100" : ""} />
                 </button> */}
                 {!isOwner && (
-                <div className="relative">
-                  <button
-                    onClick={() => setMenuOpen((o) => !o)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/90 dark:bg-black/70 text-slate-600 dark:text-slate-200 shadow-sm backdrop-blur-sm transition-colors hover:bg-white dark:hover:bg-black"
-                    aria-label="More options"
-                  >
-                    <MoreHorizontal size={14} />
-                  </button>
+                  <div className="relative">
+                    <button
+                      ref={menuBtnRef}
+                      onClick={toggleMenu}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-slate-100 dark:text-slate-100 transition-colors hover:text-slate-300 hover:dark:text-slate-300 cursor-pointer"
+                      aria-label="More options"
+                    >
+                      <MoreHorizontal size={24} />
+                    </button>
 
-                  {menuOpen && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                      <div className="absolute right-0 mt-2 w-40 rounded-xl bg-white dark:bg-slate-900 shadow-lg border border-slate-100 dark:border-slate-800 py-1 z-20 overflow-hidden">
-                        <button
+                    {menuOpen && createPortal(
+                      <>
+                        <div className="fixed inset-0 z-[9998]" onClick={() => setMenuOpen(false)} />
+                        <div
+                          style={{ position: "fixed", top: menuPos.top, left: menuPos.left }}
+                          className="w-40 rounded-xl bg-white dark:bg-slate-900 shadow-lg border border-slate-100 dark:border-slate-800 py-1 z-[9999] overflow-hidden"
+                        >
+                          <button
                             onClick={() => {
                               setReportTarget({ contextType: "EVENT", contextId: event.id });
                               setShowReportModal(true);
@@ -267,11 +282,12 @@ const EventDetail = () => {
                           >
                             <Share2 size={14} /> Share
                           </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
+                        </div>
+                      </>,
+                      document.body
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* type label, Behance "category" style */}

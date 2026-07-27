@@ -117,6 +117,7 @@ const SpeedDial = ({ onSelect, onOpenChange }) => {
                     shadow-[0_2px_8px_rgba(0,0,0,0.10)]
                     border border-slate-200
                     bg-white
+                    dark:bg-neutral-950
                     transition-all duration-300
                     hover:bg-sky-400
                     ease-[cubic-bezier(0.34,1.56,0.64,1)]
@@ -131,8 +132,8 @@ const SpeedDial = ({ onSelect, onOpenChange }) => {
                 }}
             >
               <div className="flex flex-col items-center justify-center">
-                <Icon className="h-5 w-5 text-sky-500 group-hover:text-white transition" />
-                <span className="text-[10px] text-sky-600 mt-0.5 group-hover:text-white transition">
+                <Icon className="h-5 w-5 text-sky-500 group-hover:text-white transition dark:text-slate-100" />
+                <span className="text-[10px] text-sky-600 mt-0.5 group-hover:text-white transition dark:text-slate-100">
                     {item.label}
                 </span>
               </div>
@@ -173,6 +174,7 @@ const SpeedDial = ({ onSelect, onOpenChange }) => {
             rounded-full
             bg-sky-500
             text-white
+            dark:bg-neutral-950
             flex items-center justify-center
             cursor-pointer
             z-20
@@ -213,9 +215,9 @@ const Layout = () => {
     if (isMessagesPage) refreshUnreadCount();
   }, [isMessagesPage, refreshUnreadCount]);
 
-  if (currentUser === null && !isHomePage) {
-    return <LayoutSkeleton sidebarOpen={false} />;
-  }
+  // if (currentUser === null && !isHomePage) {
+  //   return <LayoutSkeleton sidebarOpen={false} />;
+  // }
 
   const handlePinCreated = useCallback(() => {
     setPinModalOpen(false);

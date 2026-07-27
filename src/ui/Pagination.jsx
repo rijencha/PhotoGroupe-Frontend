@@ -31,7 +31,7 @@ const Pagination = ({
                 <button
                     onClick={() => onPageChange(currentPage - 1)}
                     disabled={currentPage === 1}
-                    className="h-9 px-3 flex items-center gap-1 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="h-9 px-3 flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-black text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                     <HiChevronLeft className="h-4 w-4" /> Prev
                 </button>
@@ -39,7 +39,7 @@ const Pagination = ({
                 {/* Pages */}
                 {getPages().map((p, i) =>
                     p === '...' ? (
-                        <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-slate-400 text-sm">…</span>
+                        <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-slate-400 dark:text-slate-600 text-sm">…</span>
                     ) : (
                         <button
                             key={p}
@@ -47,8 +47,8 @@ const Pagination = ({
                             aria-current={p === currentPage ? 'page' : undefined}
                             className={`w-9 h-9 rounded-lg border text-sm transition-colors
                                 ${p === currentPage
-                                    ? 'bg-sky-500 border-sky-500 text-white'
-                                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                    ? 'bg-sky-500 border-sky-500 text-white dark:bg-sky-600 dark:border-sky-600'
+                                    : 'bg-white dark:bg-black border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900'
                                 }`}
                         >
                             {p}
@@ -60,7 +60,7 @@ const Pagination = ({
                 <button
                     onClick={() => onPageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
-                    className="h-9 px-3 flex items-center gap-1 rounded-lg border border-slate-200 bg-white text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="h-9 px-3 flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-black text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                     Next <HiChevronRight className="h-4 w-4" />
                 </button>
@@ -68,11 +68,11 @@ const Pagination = ({
 
             {showPageSize && (
                 <div className="flex items-center gap-2">
-                    <span className="text-sm text-slate-500">Page {currentPage} of {totalPages}</span>
+                    <span className="text-sm text-slate-500 dark:text-slate-400">Page {currentPage} of {totalPages}</span>
                     <select
                         value={pageSize}
                         onChange={e => onPageSizeChange?.(Number(e.target.value))}
-                        className="h-9 px-2 text-sm rounded-lg border border-slate-200 bg-white text-slate-600"
+                        className="h-9 px-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-black text-slate-600 dark:text-slate-300"
                     >
                         {[10, 20, 50].map(s => <option key={s} value={s}>{s} / page</option>)}
                     </select>

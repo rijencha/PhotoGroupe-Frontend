@@ -6,6 +6,7 @@ import {
   HiOutlineExclamationCircle, HiOutlineUpload,
   HiOutlineGlobeAlt, HiOutlineLockClosed, HiOutlineUserGroup,
   HiOutlineEye,
+  HiOutlineShare,
 } from 'react-icons/hi';
 import AlbumForm from './AlbumForm';
 import PinGrid from './PinGrid';
@@ -15,6 +16,8 @@ import {
   getAlbumPins, getAllOwnAlbums, removePinFromAlbum,
 } from '../../../services/albumService';
 import { ImagePlus, Images } from 'lucide-react';
+import AllShareModal from '../chat/AllShareModel';
+import { useAuth } from '../../../context/AuthContext';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -23,7 +26,7 @@ const unwrapPage = (data) => (Array.isArray(data) ? data : data?.content ?? []);
 const VISIBILITY_META = {
   PUBLIC:  { label: 'Public',  icon: HiOutlineGlobeAlt,   className: 'text-slate-100' },
   PRIVATE: { label: 'Private', icon: HiOutlineLockClosed, className: 'text-slate-100' },
-  FRIENDS: { label: 'Friends', icon: HiOutlineUserGroup,  className: 'bg-sky-50 text-sky-600 border-sky-100' },
+  FRIENDS: { label: 'Friends', icon: HiOutlineUserGroup,  className: 'bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border-sky-100 dark:border-sky-900' },
 };
 
 const VisibilityBadge = ({ visibility, size = 'sm' }) => {
@@ -50,8 +53,8 @@ const AlbumCover = ({ coverImageUrl, pinPreviews = [], overlay = false, viewCoun
     const slots = pinPreviews.slice(0, 4);
     if (slots.length === 0) {
       return (
-        <div className="w-full h-full bg-slate-100 flex items-center justify-center">
-          <HiOutlinePhotograph className="h-8 w-8 text-slate-300" />
+        <div className="w-full h-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+          <HiOutlinePhotograph className="h-8 w-8 text-slate-300 dark:text-slate-700" />
         </div>
       );
     }
@@ -95,22 +98,22 @@ const AlbumCover = ({ coverImageUrl, pinPreviews = [], overlay = false, viewCoun
 const ConfirmDialog = ({ isOpen, title, description, onConfirm, onCancel, confirming }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full space-y-4">
-        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-        {description && <p className="text-xs text-slate-500">{description}</p>}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 dark:bg-black/60 p-4">
+      <div className="bg-white dark:bg-black rounded-2xl shadow-xl dark:shadow-black/40 p-6 max-w-sm w-full space-y-4">
+        <h3 className="text-sm font-bold text-slate-800 dark:text-white">{title}</h3>
+        {description && <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <button
             onClick={onCancel}
             disabled={confirming}
-            className="px-4 py-2 rounded-full text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-100 transition disabled:opacity-60"
+            className="px-4 py-2 rounded-full text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition disabled:opacity-60"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={confirming}
-            className="px-4 py-2 rounded-full text-sm font-semibold bg-red-500 hover:bg-red-600 text-white transition disabled:opacity-60"
+            className="px-4 py-2 rounded-full text-sm font-semibold bg-red-500 hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-500 text-white transition disabled:opacity-60"
           >
             {confirming ? 'Deleting…' : 'Delete'}
           </button>
@@ -124,7 +127,7 @@ const ConfirmDialog = ({ isOpen, title, description, onConfirm, onCancel, confir
 
 const AlbumFormModal = ({ album, onClose, onSuccess }) => (
   <div
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+    className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 dark:bg-black/60 p-4"
     onClick={onClose}
   >
     <div
@@ -226,11 +229,11 @@ const UploadPinsPanel = ({ albumId, onUploaded }) => {
         <button
           type="button"
           onClick={handlePick}
-          className="w-full py-10 rounded-xl border-2 border-dashed border-slate-300 hover:border-sky-500 hover:bg-sky-50/40 transition-colors flex flex-col items-center justify-center gap-2 text-slate-400 hover:text-sky-600"
+          className="w-full py-10 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-500 hover:bg-sky-50/40 dark:hover:bg-sky-950/30 transition-colors flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-500 hover:text-sky-600 dark:hover:text-sky-400"
         >
           <HiOutlineUpload className="h-7 w-7" />
           <span className="text-sm font-medium">Upload from your device</span>
-          <span className="text-xs text-slate-400">PNG or JPG, up to 8MB each · multiple allowed</span>
+          <span className="text-xs text-slate-400 dark:text-slate-500">PNG or JPG, up to 8MB each · multiple allowed</span>
         </button>
       ) : (
         <>
@@ -241,7 +244,7 @@ const UploadPinsPanel = ({ albumId, onUploaded }) => {
                 <button
                   type="button"
                   onClick={() => removeFile(i)}
-                  className="absolute top-1 right-1 h-5 w-5 flex items-center justify-center rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition"
+                  className="absolute top-1 right-1 h-5 w-5 flex items-center justify-center rounded-full bg-black/60 dark:bg-white/20 text-white opacity-0 group-hover:opacity-100 transition"
                 >
                   <HiOutlineX className="h-3 w-3" />
                 </button>
@@ -250,7 +253,7 @@ const UploadPinsPanel = ({ albumId, onUploaded }) => {
             <button
               type="button"
               onClick={handlePick}
-              className="aspect-square rounded-lg border-2 border-dashed border-slate-300 hover:border-sky-500 flex items-center justify-center text-slate-400 hover:text-sky-600 transition"
+              className="aspect-square rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-500 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 transition"
             >
               <HiOutlinePlus className="h-5 w-5" />
             </button>
@@ -262,27 +265,27 @@ const UploadPinsPanel = ({ albumId, onUploaded }) => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title for these pins (optional)"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-black px-3 py-2 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 outline-none focus:ring-2 focus:ring-sky-500/30 dark:focus:ring-sky-500/20 focus:border-sky-500"
             />
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Description (optional)"
               rows={2}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none resize-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-black px-3 py-2 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 outline-none resize-none focus:ring-2 focus:ring-sky-500/30 dark:focus:ring-sky-500/20 focus:border-sky-500"
             />
           </div>
         </>
       )}
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-500 dark:text-red-400">{error}</p>}
 
       {files.length > 0 && (
         <div className="flex justify-end">
           <button
             onClick={handleSubmit}
             disabled={submitting}
-            className="px-4 py-2 rounded-full text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white transition disabled:opacity-60"
+            className="px-4 py-2 rounded-full text-sm font-semibold bg-sky-500 dark:bg-sky-600 hover:bg-sky-600 dark:hover:bg-sky-500 text-white transition disabled:opacity-60"
           >
             {submitting ? 'Uploading…' : `Upload ${files.length} ${files.length === 1 ? 'image' : 'images'}`}
           </button>
@@ -324,26 +327,26 @@ const AddPinsModal = ({ album, userPins, existingPinIds, onClose, onAdded }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 dark:bg-black/60 p-4" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[85vh] flex flex-col bg-white rounded-2xl shadow-sm overflow-hidden"
+        className="w-full max-w-lg max-h-[85vh] flex flex-col bg-white dark:bg-neutral-950 rounded-2xl shadow-sm overflow-hidden"
       >
-        <div className="flex items-center justify-between px-6 pt-6 pb-2 border-b border-slate-100">
+        <div className="flex items-center justify-between px-6 pt-6 pb-2 border-b border-slate-100 dark:border-slate-500 ">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-white">
               <Images size={18} />
               Add pins
             </h2>
-            <p className="text-xs text-slate-400 mt-1">to “{album.title}”</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">to "{album.title}"</p>
           </div>
-          <button onClick={onClose} className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100">
+          <button onClick={onClose} className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900">
             <HiOutlineX className="h-4 w-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-6 pt-2 border-b border-slate-100">
+        <div className="flex gap-1 px-6 pt-2 border-b border-slate-100 dark:border-slate-800">
           {[
             { id: 'existing', label: 'From your pins' },
             { id: 'upload', label: 'Upload new' },
@@ -353,8 +356,8 @@ const AddPinsModal = ({ album, userPins, existingPinIds, onClose, onAdded }) => 
               onClick={() => setTab(t.id)}
               className={`px-3 py-2 text-sm font-semibold border-b-2 -mb-px transition ${
                 tab === t.id
-                  ? 'border-sky-500 text-sky-600'
-                  : 'border-transparent text-slate-400 hover:text-slate-600'
+                  ? 'border-sky-500 text-sky-600 dark:text-sky-400'
+                  : 'border-transparent text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
               {t.label}
@@ -366,8 +369,8 @@ const AddPinsModal = ({ album, userPins, existingPinIds, onClose, onAdded }) => 
           {tab === 'existing' ? (
             availablePins.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
-                <ImagePlus size={40} className="text-slate-300 mb-3" />
-                <p className="text-sm text-slate-400">
+                <ImagePlus size={40} className="text-slate-300 dark:text-slate-700 mb-3" />
+                <p className="text-sm text-slate-400 dark:text-slate-500">
                   All your pins are already in this album.
                 </p>
               </div>
@@ -379,7 +382,7 @@ const AddPinsModal = ({ album, userPins, existingPinIds, onClose, onAdded }) => 
                     <button
                       key={pin.id}
                       onClick={() => toggle(pin.id)}
-                      className={`relative aspect-square rounded-lg overflow-hidden ring-2 transition ${active ? 'ring-sky-500' : 'ring-transparent hover:ring-slate-200'}`}
+                      className={`relative aspect-square rounded-lg overflow-hidden ring-2 transition ${active ? 'ring-sky-500' : 'ring-transparent hover:ring-slate-200 dark:hover:ring-slate-700'}`}
                     >
                       <img src={pin.imageUrl} alt="" className="w-full h-full object-cover" />
                       {active && (
@@ -395,18 +398,18 @@ const AddPinsModal = ({ album, userPins, existingPinIds, onClose, onAdded }) => 
           ) : (
             <UploadPinsPanel albumId={album.id} onUploaded={onAdded} />
           )}
-          {tab === 'existing' && error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+          {tab === 'existing' && error && <p className="text-xs text-red-500 dark:text-red-400 mt-3">{error}</p>}
         </div>
 
         {tab === 'existing' && (
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
-            <button onClick={onClose} className="px-4 py-2 rounded-full text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+          <div className="px-6 py-4 bg-slate-50 dark:bg-neutral-950 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2">
+            <button onClick={onClose} className="px-4 py-2 rounded-full text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition">
               Cancel
             </button>
             <button
               onClick={handleSubmitExisting}
               disabled={submitting || selected.length === 0}
-              className="px-4 py-2 rounded-full text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white transition disabled:opacity-60"
+              className="px-4 py-2 rounded-full text-sm font-semibold bg-sky-500 dark:bg-sky-700 hover:bg-sky-600 dark:hover:bg-sky-600 text-white transition"
             >
               {submitting ? 'Adding…' : `Add ${selected.length || ''}`.trim()}
             </button>
@@ -429,6 +432,9 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deletingAlbum, setDeletingAlbum] = useState(false);
   const [downloading, setDownloading] = useState(false);
+
+  const [showShareModal, setShowShareModal] = useState(false);
+  const { currentUser } = useAuth();
 
   const fetchPins = useCallback(async () => {
     setLoading(true);
@@ -526,7 +532,7 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
       <div className="flex items-start justify-between gap-3">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-700 transition"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
         >
           <HiOutlineChevronLeft className="h-4 w-4" />
           Back to albums
@@ -534,10 +540,17 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
 
         <div className="flex items-center gap-1.5">
           <button
+            onClick={() => setShowShareModal(true)}
+            title="Share album"
+            className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-600 dark:hover:text-slate-300 transition"
+          >
+            <HiOutlineShare className="h-4 w-4" />
+          </button>
+          <button
             onClick={handleDownload}
             disabled={downloading || pins.length === 0}
             title="Download whole album"
-            className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40 transition"
+            className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-600 dark:hover:text-slate-300 disabled:opacity-40 transition"
           >
             <HiOutlineDownload className="h-4 w-4" />
           </button>
@@ -546,14 +559,14 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
               <button
                 onClick={() => setEditOpen(true)}
                 title="Edit album"
-                className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+                className="h-8 w-8 flex items-center justify-center rounded-full text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-600 dark:hover:text-slate-300 transition"
               >
                 <HiOutlinePencil className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setDeleteConfirmOpen(true)}
                 title="Delete album"
-                className="h-8 w-8 flex items-center justify-center rounded-full text-red-400 hover:bg-red-50 transition"
+                className="h-8 w-8 flex items-center justify-center rounded-full text-red-400 dark:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
               >
                 <HiOutlineTrash className="h-4 w-4" />
               </button>
@@ -564,13 +577,13 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
 
       <div>
         <div className="flex items-center gap-2">
-          <h2 className="text-xl font-extrabold text-slate-800">{album.title}</h2>
+          <h2 className="text-xl font-extrabold text-slate-800 dark:text-white">{album.title}</h2>
           <VisibilityBadge visibility={album.visibility} size="md" />
         </div>
         {album.description && (
-          <p className="text-sm text-slate-500 mt-1">{album.description}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{album.description}</p>
         )}
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
           {pins.length} {pins.length === 1 ? 'pin' : 'pins'} · hover a pin to download it individually
         </p>
       </div>
@@ -578,7 +591,7 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
       {isOwner && (
         <button
           onClick={() => setAddPinsOpen(true)}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-500 border border-sky-100 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-full transition"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-500 border border-sky-100 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-full transition dark:text-slate-100 dark:bg-neutral-900 hover:dark:text-sky-400 hover:dark:bg-transparent hover:dark:border-sky-400 cursor-pointer"
         >
           <HiOutlinePlus className="h-4 w-4" />
           Add pins
@@ -589,20 +602,20 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
       {loading ? (
           <div className="columns-2 sm:columns-3 md:columns-4 gap-3">
             {[220, 160, 240, 190].map((h, i) => (
-              <div key={i} className="mb-3 break-inside-avoid rounded-xl bg-slate-100 animate-pulse" style={{ height: h }} />
+              <div key={i} className="mb-3 break-inside-avoid rounded-xl bg-slate-100 dark:bg-slate-900 animate-pulse" style={{ height: h }} />
             ))}
           </div>
         ) : error ? (
-        <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-2">
-          <HiOutlineExclamationCircle className="h-8 w-8 text-red-300" />
+        <div className="flex flex-col items-center justify-center py-12 text-slate-400 dark:text-slate-500 gap-2">
+          <HiOutlineExclamationCircle className="h-8 w-8 text-red-300 dark:text-red-800" />
           <p className="text-sm">{error}</p>
-          <button onClick={fetchPins} className="text-xs font-semibold text-sky-500 hover:underline">
+          <button onClick={fetchPins} className="text-xs font-semibold text-sky-500 dark:text-sky-400 hover:underline">
             Try again
           </button>
         </div>
       ) : pins.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-2">
-          <HiOutlinePhotograph className="h-10 w-10 text-slate-200" />
+        <div className="flex flex-col items-center justify-center py-14 text-slate-400 dark:text-slate-500 gap-2">
+          <HiOutlinePhotograph className="h-10 w-10 text-slate-200 dark:text-slate-800" />
           <p className="text-sm">No pins in this album yet</p>
         </div>
       ) : (
@@ -633,6 +646,17 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
         />
       )}
 
+      {showShareModal && (
+        <AllShareModal
+          item={album}
+          type="album"
+          currentUserId={currentUser?.id}
+          onClose={() => setShowShareModal(false)}
+          onSent={() => {}}
+          previewImages={pins.slice(0, 6).map(p => p.imageUrl)}
+        />
+      )}
+
       <ConfirmDialog
         isOpen={deleteConfirmOpen}
         confirming={deletingAlbum}
@@ -647,7 +671,7 @@ const AlbumDetail = ({ album, isOwner, onBack, onAlbumUpdated, onAlbumDeleted, u
 
 // ─── Albums ───────────────────────────────────────────────────────────────────
 
-const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
+const Albums = ({ profileUserId, currentUserId, userPins = [], initialAlbumId }) => {
   const isOwner = currentUserId != null && currentUserId === profileUserId;
 
   const [albums, setAlbums] = useState([]);
@@ -658,6 +682,9 @@ const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deletingAlbum, setDeletingAlbum] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [shareTarget, setShareTarget] = useState(null);
+  const { currentUser } = useAuth();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingAlbum, setEditingAlbum] = useState(null);
@@ -678,6 +705,12 @@ const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
   }, [profileUserId]);
 
   useEffect(() => { fetchAlbums(); }, [fetchAlbums]);
+
+  useEffect(() => {
+      if (!initialAlbumId || albums.length === 0) return;
+      const match = albums.find((a) => String(a.id) === String(initialAlbumId));
+      if (match) setActiveAlbum(match);
+  }, [initialAlbumId, albums])
 
   const openCreateForm = () => {
     setEditingAlbum(null);
@@ -765,7 +798,7 @@ const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
     <div className="space-y-4">
       {isOwner && (
         <div className="flex items-center justify-between">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 dark:text-slate-500">
             {albums.length} {albums.length === 1 ? 'album' : 'albums'}
           </p>
           <button
@@ -782,29 +815,29 @@ const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="space-y-2">
-              <div className="aspect-square rounded-xl bg-slate-100 animate-pulse" />
-              <div className="h-3 w-2/3 rounded bg-slate-100 animate-pulse" />
+              <div className="aspect-square rounded-xl bg-slate-100 dark:bg-slate-900 animate-pulse" />
+              <div className="h-3 w-2/3 rounded bg-slate-100 dark:bg-slate-900 animate-pulse" />
             </div>
           ))}
         </div>
       ) : error ? (
-        <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-2">
-          <HiOutlineExclamationCircle className="h-8 w-8 text-red-300" />
+        <div className="flex flex-col items-center justify-center py-14 text-slate-400 dark:text-slate-500 gap-2">
+          <HiOutlineExclamationCircle className="h-8 w-8 text-red-300 dark:text-red-800" />
           <p className="text-sm">{error}</p>
-          <button onClick={fetchAlbums} className="text-xs font-semibold text-sky-500 hover:underline">
+          <button onClick={fetchAlbums} className="text-xs font-semibold text-sky-500 dark:text-sky-400 hover:underline">
             Try again
           </button>
         </div>
       ) : albums.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sky-50">
-            <HiOutlineFolderOpen className="h-7 w-7 text-sky-300" />
+        <div className="flex flex-col items-center justify-center py-14 text-slate-400 dark:text-slate-500 gap-3">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sky-50 dark:bg-sky-950/40">
+            <HiOutlineFolderOpen className="h-7 w-7 text-sky-300 dark:text-sky-700" />
           </div>
-          <p className="text-sm font-medium text-slate-500">
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
             {isOwner ? "You haven't created any albums yet" : 'No albums yet'}
           </p>
           {isOwner && (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-400 dark:text-slate-500">
               Use "New album" above to organise your pins into collections.
             </p>
           )}
@@ -839,6 +872,13 @@ const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
 
               {/* download (everyone) + edit/delete (owner only) — top-right, hover-reveal */}
               <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                <button
+                  onClick={(e) => { e.stopPropagation(); setShareTarget(album); setShowShareModal(true); }}
+                  title="Share album"
+                  className="h-7 w-7 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 text-white backdrop-blur-sm transition disabled:opacity-40"
+                >
+                  <HiOutlineShare className="h-4 w-4" />
+                </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleDownloadAlbum(album); }}
                   disabled={downloadingAlbumId === album.id || (album.pinCount ?? 0) === 0}
@@ -891,6 +931,17 @@ const Albums = ({ profileUserId, currentUserId, userPins = [] }) => {
           album={editingAlbum}
           onClose={closeForm}
           onSuccess={handleFormSuccess}
+        />
+      )}
+
+      {showShareModal && shareTarget && (
+        <AllShareModal
+          item={shareTarget}
+          type="album"
+          currentUserId={currentUser?.id}
+          onClose={() => { setShowShareModal(false); setShareTarget(null); }}
+          onSent={() => {}}
+          previewImages={shareTarget.coverImageUrl ? [shareTarget.coverImageUrl] : []}
         />
       )}
 

@@ -27,13 +27,6 @@ const supportLinks = [
 const AboutFooter = () => {
   return (
     <footer className="relative overflow-hidden bg-[#0B1220] text-[#C7CEDB]">
-      {/* bokeh glow — soft out-of-focus light circles, the visual signature of a camera lens */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-24 -left-16 h-72 w-72 rounded-full bg-[#FF6B6A] opacity-[0.12] blur-3xl" />
-        <div className="absolute top-10 right-[15%] h-56 w-56 rounded-full bg-[#38BDF8] opacity-[0.14] blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-[#FDB750] opacity-[0.10] blur-3xl" />
-      </div>
-
       <style>{`
         .pg-wordmark { position: relative; display: inline-block; }
         .pg-wordmark::before,
@@ -62,8 +55,8 @@ const AboutFooter = () => {
               <img src={logo} alt="PhotoGroupe" className="h-11 w-11 object-contain" />
               <span
                 data-text="PhotoGroupe"
-                className="pg-wordmark text-2xl text-white tracking-tight"
-                style={{ fontFamily: 'var(--font-display)' }}
+                className="text-2xl font-semibold text-slate-100 tracking-tight"
+                
               >
                 PhotoGroupe
               </span>

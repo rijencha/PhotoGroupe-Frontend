@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   getUserById, updateUser, updateProfilePicture,
 } from '../../services/user';
@@ -281,6 +281,7 @@ const UserProfile = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialogOpen,   setDialogOpen]   = useState(false);
   const [pinToDelete,  setPinToDelete]  = useState(null);
+  const [searchParams] = useSearchParams();
 
   // ── Follow state ──────────────────────────────────────────────────────────
   const [isFollowing,   setIsFollowing]   = useState(false);
@@ -332,7 +333,10 @@ const UserProfile = () => {
   useEffect(() => { fetchProfileData(); }, [userId]);
 
   // Reset to "pins" tab when navigating to a different profile
-  useEffect(() => { setActiveTab('pins'); }, [userId]);
+  useEffect(() => {
+      const tabParam = searchParams.get('tab');
+      setActiveTab(tabParam && TABS.some(t => t.id === tabParam) ? tabParam : 'pins');
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Handlers ─────────────────────────────────────────────────────────────
 
@@ -606,6 +610,7 @@ const UserProfile = () => {
               profileUserId={profileUser.id}
               currentUserId={currentUser?.id}
               userPins={userPins}
+              initialAlbumId={searchParams.get('album')}
             />
           )}
 

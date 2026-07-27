@@ -23,15 +23,15 @@ import { getAllOwnAlbums } from '../../services/albumService';
 // ─── Stat Card (same design as admin) ─────────────────────────────────────────
 
 const StatCard = ({ icon: Icon, iconBg, iconColor, label, value, loading }) => (
-    <div className="bg-white border border-slate-100 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 hover:shadow-sm transition-all">
+    <div className="bg-white dark:bg-neutral-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-sm transition-all">
         <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase mb-1.5">
+            <p className="text-[11px] font-semibold tracking-widest text-slate-400 dark:text-slate-500 uppercase mb-1.5">
                 {label}
             </p>
             {loading ? (
-                <div className="h-8 w-24 bg-slate-100 animate-pulse rounded-md" />
+                <div className="h-8 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
             ) : (
-                <p className="text-2xl font-semibold text-slate-800 leading-tight">
+                <p className="text-2xl font-semibold text-slate-800 dark:text-slate-100 leading-tight">
                     {value}
                 </p>
             )}
@@ -43,11 +43,11 @@ const StatCard = ({ icon: Icon, iconBg, iconColor, label, value, loading }) => (
 );
 
 const Shimmer = ({ className = '' }) => (
-    <div className={`bg-slate-100 animate-pulse rounded-lg ${className}`} />
+    <div className={`bg-slate-100 dark:bg-slate-800 animate-pulse rounded-lg ${className}`} />
 );
 
 const PortfolioStatCardSkeleton = () => (
-    <div className="bg-white border border-slate-100 rounded-2xl p-5 flex items-start justify-between gap-3">
+    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0 space-y-2">
             <Shimmer className="h-3 w-20 rounded-md" />
             <Shimmer className="h-8 w-24 rounded-md" />
@@ -58,7 +58,7 @@ const PortfolioStatCardSkeleton = () => (
 );
 
 const ActionStatCardSkeleton = () => (
-    <div className="bg-white border border-slate-100 rounded-2xl p-5 flex items-start justify-between gap-3">
+    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0 space-y-2">
             <Shimmer className="h-3 w-20 rounded-md" />
             <Shimmer className="h-8 w-16 rounded-md" />
@@ -69,12 +69,12 @@ const ActionStatCardSkeleton = () => (
 );
 
 const PortfolioStatCard = ({ icon: Icon, iconBg, iconColor, label, value, trend, trendUp, sub }) => (
-    <div className="bg-white border border-slate-100 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 hover:shadow-sm transition-all">
+    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-sm transition-all">
         <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase mb-1.5">{label}</p>
-            <p className="text-2xl font-semibold text-slate-800 leading-tight mb-2">{value}</p>
+            <p className="text-[11px] font-semibold tracking-widest text-slate-400 dark:text-slate-500 uppercase mb-1.5">{label}</p>
+            <p className="text-2xl font-semibold text-slate-800 dark:text-slate-100 leading-tight mb-2">{value}</p>
             {trend ? (
-                <div className={`flex items-center gap-1 text-xs font-medium ${trendUp ? 'text-emerald-600' : 'text-rose-500'}`}>
+                <div className={`flex items-center gap-1 text-xs font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
                     {trendUp ? (
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M7 17l9.2-9.2M17 17V7H7" />
@@ -85,10 +85,10 @@ const PortfolioStatCard = ({ icon: Icon, iconBg, iconColor, label, value, trend,
                         </svg>
                     )}
                     <span>{trend}</span>
-                    <span className="text-slate-400 font-normal ml-0.5">vs last week</span>
+                    <span className="text-slate-400 dark:text-slate-500 font-normal ml-0.5">vs last week</span>
                 </div>
             ) : (
-                <p className="text-xs text-slate-400">{sub}</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">{sub}</p>
             )}
         </div>
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
@@ -100,14 +100,14 @@ const PortfolioStatCard = ({ icon: Icon, iconBg, iconColor, label, value, trend,
 const ActionStatCard = ({ icon: Icon, iconBg, iconColor, label, value, desc, onClick }) => (
     <button
         onClick={onClick}
-        className="bg-white border border-slate-100 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 hover:shadow-sm transition-all text-left w-full group"
+        className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-sm transition-all text-left w-full group"
     >
         <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase mb-1.5">{label}</p>
-            <p className="text-2xl font-semibold text-slate-800 leading-tight mb-2">
+            <p className="text-[11px] font-semibold tracking-widest text-slate-400 dark:text-slate-500 uppercase mb-1.5">{label}</p>
+            <p className="text-2xl font-semibold text-slate-800 dark:text-slate-100 leading-tight mb-2">
                 {typeof value === 'number' ? value.toLocaleString() : value}
             </p>
-            <p className="text-xs text-slate-400">{desc}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">{desc}</p>
         </div>
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg} group-hover:scale-105 transition-transform`}>
             <Icon className={`w-5 h-5 ${iconColor}`} />
@@ -120,9 +120,9 @@ const ActionStatCard = ({ icon: Icon, iconBg, iconColor, label, value, desc, onC
 const QuickActionButton = ({ icon: Icon, label, onClick }) => (
     <button
         onClick={onClick}
-        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-all whitespace-nowrap"
+        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 transition-all whitespace-nowrap"
     >
-        <Icon className="w-4 h-4 text-slate-500" />
+        <Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
         {label}
     </button>
 );
@@ -130,12 +130,12 @@ const QuickActionButton = ({ icon: Icon, label, onClick }) => (
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 const BADGE_STYLES = {
-    CONFIRMED: 'bg-emerald-50 text-emerald-600',
-    PENDING:   'bg-amber-50 text-amber-600',
-    COMPLETED: 'bg-sky-50 text-sky-600',
-    CANCELLED: 'bg-rose-50 text-rose-500',
-    REJECTED:  'bg-rose-50 text-rose-500',
-    NO_SHOW:   'bg-orange-50 text-orange-600',
+    CONFIRMED: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    PENDING:   'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400',
+    COMPLETED: 'bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400',
+    CANCELLED: 'bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400',
+    REJECTED:  'bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400',
+    NO_SHOW:   'bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400',
 };
 
 const formatStatus = (status = '') =>
@@ -259,38 +259,38 @@ const followersCount =
 
     const stats = [
         {
-            icon: HiOutlineCalendar, iconBg: 'bg-violet-50', iconColor: 'text-violet-600',
+            icon: HiOutlineCalendar, iconBg: 'bg-violet-50 dark:bg-violet-500/10', iconColor: 'text-violet-600 dark:text-violet-400',
             label: 'Total Bookings', value: bookings.length,
         },
         {
-            icon: HiOutlineCamera, iconBg: 'bg-sky-50', iconColor: 'text-sky-600',
+            icon: HiOutlineCamera, iconBg: 'bg-sky-50 dark:bg-sky-500/10', iconColor: 'text-sky-600 dark:text-sky-400',
             label: 'Upcoming Shoots', value: upcomingShoots.length,
         },
         {
-            icon: HiOutlineCurrencyDollar, iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600',
+            icon: HiOutlineCurrencyDollar, iconBg: 'bg-emerald-50 dark:bg-emerald-500/10', iconColor: 'text-emerald-600 dark:text-emerald-400',
             label: 'Total Earnings', value: formatMoney(totalEarnings),
         },
         {
-            icon: HiOutlineUsers, iconBg: 'bg-pink-50', iconColor: 'text-pink-600',
+            icon: HiOutlineUsers, iconBg: 'bg-pink-50 dark:bg-pink-500/10', iconColor: 'text-pink-600 dark:text-pink-400',
             label: 'Followers', value: followersCount != null ? followersCount.toLocaleString() : '—',
         },
         {
-            icon: HiOutlineStar, iconBg: 'bg-yellow-50', iconColor: 'text-yellow-600',
+            icon: HiOutlineStar, iconBg: 'bg-yellow-50 dark:bg-yellow-500/10', iconColor: 'text-yellow-600 dark:text-yellow-400',
             label: 'Average Rating', value: avgRating != null ? avgRating.toFixed(1) : '—',
         },
-        { icon: HiOutlineThumbUp,  iconBg: 'bg-rose-50',   iconColor: 'text-rose-500',   label: 'Total Likes',    value: totalLikes,    desc: 'Across all photos' },
-        { icon: HiOutlineChatAlt,  iconBg: 'bg-sky-50',    iconColor: 'text-sky-600',    label: 'Total Comments', value: totalComments, desc: 'Across all photos' },
-        { icon: HiOutlineShare,    iconBg: 'bg-violet-50', iconColor: 'text-violet-600', label: 'Total Shares',   value: totalShares,   desc: 'Across all photos' },
-        { icon: HiOutlineBookmark, iconBg: 'bg-amber-50',  iconColor: 'text-amber-600',  label: 'Total Saved',    value: totalSaved,    desc: 'Saved by users' },
-        { icon: HiOutlinePhotograph, iconBg: 'bg-sky-50',     iconColor: 'text-sky-600',     label: 'Total Photos', value: totalPhotos, sub: `${totalAlbums} album${totalAlbums !== 1 ? 's' : ''}` },
-        { icon: HiOutlineCollection, iconBg: 'bg-violet-50',  iconColor: 'text-violet-600',  label: 'Total Albums', value: totalAlbums, sub: `${totalPhotos} photo${totalPhotos !== 1 ? 's' : ''} total` },
+        { icon: HiOutlineThumbUp,  iconBg: 'bg-rose-50 dark:bg-rose-500/10',   iconColor: 'text-rose-500 dark:text-rose-400',   label: 'Total Likes',    value: totalLikes,    desc: 'Across all photos' },
+        { icon: HiOutlineChatAlt,  iconBg: 'bg-sky-50 dark:bg-sky-500/10',    iconColor: 'text-sky-600 dark:text-sky-400',    label: 'Total Comments', value: totalComments, desc: 'Across all photos' },
+        { icon: HiOutlineShare,    iconBg: 'bg-violet-50 dark:bg-violet-500/10', iconColor: 'text-violet-600 dark:text-violet-400', label: 'Total Shares',   value: totalShares,   desc: 'Across all photos' },
+        { icon: HiOutlineBookmark, iconBg: 'bg-amber-50 dark:bg-amber-500/10',  iconColor: 'text-amber-600 dark:text-amber-400',  label: 'Total Saved',    value: totalSaved,    desc: 'Saved by users' },
+        { icon: HiOutlinePhotograph, iconBg: 'bg-sky-50 dark:bg-sky-500/10',     iconColor: 'text-sky-600 dark:text-sky-400',     label: 'Total Photos', value: totalPhotos, sub: `${totalAlbums} album${totalAlbums !== 1 ? 's' : ''}` },
+        { icon: HiOutlineCollection, iconBg: 'bg-violet-50 dark:bg-violet-500/10',  iconColor: 'text-violet-600 dark:text-violet-400',  label: 'Total Albums', value: totalAlbums, sub: `${totalPhotos} photo${totalPhotos !== 1 ? 's' : ''} total` },
         // {
-        //     icon: HiOutlineEye, iconBg: 'bg-amber-50', iconColor: 'text-amber-600', label: 'Most Viewed Individual Photo',
+        //     icon: HiOutlineEye, iconBg: 'bg-amber-50 dark:bg-amber-500/10', iconColor: 'text-amber-600 dark:text-amber-400', label: 'Most Viewed Individual Photo',
         //     value: mostViewedPhoto ? `${(mostViewedPhoto.viewCount ?? 0).toLocaleString()} views` : '—',
         //     sub: mostViewedPhoto?.title ?? 'No photos yet',
         // },
         {
-            icon: HiOutlineBookmark, iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600', label: 'Most Saved',
+            icon: HiOutlineBookmark, iconBg: 'bg-emerald-50 dark:bg-emerald-500/10', iconColor: 'text-emerald-600 dark:text-emerald-400', label: 'Most Saved',
             value: mostSavedPhoto ? `${mostSavedPhoto.saveCount ?? 0}` : '—',
             sub: mostSavedPhoto?.title ?? 'No photos yet',
         },
@@ -298,7 +298,7 @@ const followersCount =
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-semibold text-slate-700">Overview</h1>
+                <h1 className="text-2xl font-semibold text-slate-700 dark:text-slate-100">Overview</h1>
             </div>
 
             {/* Stat Cards */}
@@ -310,28 +310,28 @@ const followersCount =
 
             {/* Sections */}
             <div>
-                <h2 className="text-2xl font-semibold text-slate-700 mb-4">Activity</h2>
+                <h2 className="text-2xl font-semibold text-slate-700 dark:text-slate-100 mb-4">Activity</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
                     {/* Recent Bookings */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                        <p className="text-sm font-semibold text-slate-500 mb-3 pb-2.5 border-b border-slate-50">Recent Bookings</p>
+                    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
+                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-3 pb-2.5 border-b border-slate-50 dark:border-slate-800">Recent Bookings</p>
                         {loading ? (
                             [...Array(4)].map((_, i) => (
-                                <div key={i} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
-                                    <div className="h-3.5 w-28 bg-slate-100 animate-pulse rounded" />
-                                    <div className="h-5 w-16 bg-slate-100 animate-pulse rounded-full" />
+                                <div key={i} className="flex justify-between items-center py-2 border-b border-slate-50 dark:border-slate-800 last:border-0">
+                                    <div className="h-3.5 w-28 bg-slate-100 dark:bg-slate-800 animate-pulse rounded" />
+                                    <div className="h-5 w-16 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-full" />
                                 </div>
                             ))
                         ) : recentBookings.length === 0 ? (
-                            <p className="text-xs text-slate-400 py-4 text-center">No bookings yet.</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">No bookings yet.</p>
                         ) : (
                             recentBookings.map((b) => (
-                                <div key={b.id} className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0 text-sm">
-                                    <span className="font-medium text-slate-700 truncate">
+                                <div key={b.id} className="flex justify-between items-center py-2 border-b border-slate-50 dark:border-slate-800 last:border-0 text-sm">
+                                    <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
                                         {b.clientName ?? b.userName ?? 'Client'}
                                     </span>
-                                    <span className={`flex-shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full ${BADGE_STYLES[b.status] ?? 'bg-slate-100 text-slate-500'}`}>
+                                    <span className={`flex-shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full ${BADGE_STYLES[b.status] ?? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
                                         {formatStatus(b.status)}
                                     </span>
                                 </div>
@@ -340,50 +340,50 @@ const followersCount =
                     </div>
 
                     {/* Recent Reviews */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                        <p className="text-sm font-semibold text-slate-500 mb-3 pb-2.5 border-b border-slate-50 flex items-center justify-between">
+                    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
+                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-3 pb-2.5 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between">
                             <span>Recent Reviews</span>
                             {!loading && totalReviews > 0 && (
-                                <span className="text-xs font-normal text-slate-400">{totalReviews} total</span>
+                                <span className="text-xs font-normal text-slate-400 dark:text-slate-500">{totalReviews} total</span>
                             )}
                         </p>
                         {loading ? (
                             [...Array(3)].map((_, i) => (
-                                <div key={i} className="py-2.5 border-b border-slate-50 last:border-0 space-y-1.5">
-                                    <div className="h-3.5 w-24 bg-slate-100 animate-pulse rounded" />
-                                    <div className="h-3 w-full bg-slate-100 animate-pulse rounded" />
+                                <div key={i} className="py-2.5 border-b border-slate-50 dark:border-slate-800 last:border-0 space-y-1.5">
+                                    <div className="h-3.5 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded" />
+                                    <div className="h-3 w-full bg-slate-100 dark:bg-slate-800 animate-pulse rounded" />
                                 </div>
                             ))
                         ) : recentReviews.length === 0 ? (
-                            <p className="text-xs text-slate-400 py-4 text-center">No reviews yet.</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">No reviews yet.</p>
                         ) : (
                             recentReviews.map((r) => (
-                                <div key={r.id} className="py-2.5 border-b border-slate-50 last:border-0">
-                                    <p className="text-sm font-semibold text-slate-700">
+                                <div key={r.id} className="py-2.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
+                                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                                         {r.reviewerUsername ?? r.userName ?? 'Client'}
                                     </p>
-                                    <p className="text-xs text-amber-400 my-0.5">
+                                    <p className="text-xs text-amber-400 dark:text-amber-300 my-0.5">
                                         {'★'.repeat(r.rating ?? 0)}{'☆'.repeat(5 - (r.rating ?? 0))}
                                     </p>
-                                    <p className="text-xs text-slate-400 truncate">"{r.comment}"</p>
+                                    <p className="text-xs text-slate-400 dark:text-slate-500 truncate">"{r.comment}"</p>
                                 </div>
                             ))
                         )}
                     </div>                   
 
                     {/* Top Pins */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5 lg:col-span-2">
-                        <p className="text-sm font-semibold text-slate-500 mb-3 pb-2.5 border-b border-slate-50">
+                    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 lg:col-span-2">
+                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-3 pb-2.5 border-b border-slate-50 dark:border-slate-800">
                             Mine Top Pins
                         </p>
                         {loading ? (
                             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                                 {[...Array(6)].map((_, i) => (
-                                    <div key={i} className="aspect-square bg-slate-100 animate-pulse rounded-xl" />
+                                    <div key={i} className="aspect-square bg-slate-100 dark:bg-slate-800 animate-pulse rounded-xl" />
                                 ))}
                             </div>
                         ) : topPins.length === 0 ? (
-                            <p className="text-xs text-slate-400 py-4 text-center">No pins yet.</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">No pins yet.</p>
                         ) : (
                             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                                 {topPins.map((pin) => (
@@ -405,31 +405,31 @@ const followersCount =
                     </div>
 
                      {/* Upcoming Schedule */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                        <p className="text-sm font-semibold text-slate-500 mb-3 pb-2.5 border-b border-slate-50">Upcoming Schedule</p>
+                    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
+                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-3 pb-2.5 border-b border-slate-50 dark:border-slate-800">Upcoming Schedule</p>
                         {loading ? (
                             [...Array(3)].map((_, i) => (
-                                <div key={i} className="flex gap-3 py-2.5 border-b border-slate-50 last:border-0">
-                                    <div className="h-3 w-10 bg-slate-100 animate-pulse rounded" />
+                                <div key={i} className="flex gap-3 py-2.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
+                                    <div className="h-3 w-10 bg-slate-100 dark:bg-slate-800 animate-pulse rounded" />
                                     <div className="flex-1 space-y-1.5">
-                                        <div className="h-3.5 w-3/4 bg-slate-100 animate-pulse rounded" />
-                                        <div className="h-3 w-1/2 bg-slate-100 animate-pulse rounded" />
+                                        <div className="h-3.5 w-3/4 bg-slate-100 dark:bg-slate-800 animate-pulse rounded" />
+                                        <div className="h-3 w-1/2 bg-slate-100 dark:bg-slate-800 animate-pulse rounded" />
                                     </div>
                                 </div>
                             ))
                         ) : upcomingSchedule.length === 0 ? (
-                            <p className="text-xs text-slate-400 py-4 text-center">Nothing scheduled.</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">Nothing scheduled.</p>
                         ) : (
                             upcomingSchedule.map((b) => (
-                                <div key={b.id} className="flex gap-3 py-2.5 border-b border-slate-50 last:border-0">
-                                    <span className="text-[11px] font-bold text-slate-400 uppercase min-w-[52px] pt-0.5">
+                                <div key={b.id} className="flex gap-3 py-2.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
+                                    <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase min-w-[52px] pt-0.5">
                                         {formatScheduleDate(b.eventDate)}
                                     </span>
                                     <div className="min-w-0">
-                                        <p className="text-sm font-medium text-slate-700 truncate">
+                                        <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
                                             {b.eventTitle ?? b.eventType ?? 'Photography Session'}
                                         </p>
-                                        <p className="text-xs text-slate-400 truncate">
+                                        <p className="text-xs text-slate-400 dark:text-slate-500 truncate">
                                             {formatScheduleTime(b.eventDate)}{b.location ? ` · ${b.location}` : ''}
                                         </p>
                                     </div>
@@ -439,8 +439,8 @@ const followersCount =
                     </div>
 
                     {/* Quick Actions */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                        <p className="text-sm font-semibold text-slate-500 mb-3 pb-2.5 border-b border-slate-50">Quick Actions</p>
+                    <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
+                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-3 pb-2.5 border-b border-slate-50 dark:border-slate-800">Quick Actions</p>
                         <div className="flex flex-wrap gap-2 mt-1">
                             <QuickActionButton icon={HiOutlineCamera} label="Upload Photo" onClick={() => {}} />
                             <QuickActionButton icon={HiOutlineStar}   label="Add Package"  onClick={() => {}} />

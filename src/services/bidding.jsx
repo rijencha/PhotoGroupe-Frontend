@@ -111,3 +111,12 @@ export const adminRejectBid = async (bidId) => {
     });
     return handleResponse(res);
 };
+
+// ── Admin: view all bids on an event, including withdrawn/rejected ───────
+export const getAllBidsForEventAdmin = async (eventId) => {
+    const res = await fetch(`${API_BASE}/admin/event/${eventId}`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+    });
+    return handleResponse(res);
+};

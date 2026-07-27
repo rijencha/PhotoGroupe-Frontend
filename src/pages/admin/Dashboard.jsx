@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
     HiOutlineUsers,
     HiOutlineCamera,
@@ -12,12 +12,14 @@ import {
     HiOutlineTrendingUp,
 } from 'react-icons/hi';
 import adminService from '../../services/adminService';
+import { getBookingsGroupedByEventType } from '../../services/admin'; // adjust path to match where this lives
 import {
     BookingTrendChart,
     CategoriesChart,
     UserGrowthChart,
     VerificationChart,
 } from '../../components/admin/Charts';
+import { useNavigate } from 'react-router-dom';
 
 // ─── Quick Action Button ───────────────────────────────────────────────────────
 
@@ -100,17 +102,69 @@ function buildUserGrowth(stats) {
     }));
 }
 
-function buildBookingTrend(stats) {
-    const days    = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-    const weights = [0.10, 0.12, 0.14, 0.13, 0.16, 0.20, 0.15];
-    const total   = stats.totalBookings || 0;
-    const todayIdx = (new Date().getDay() + 6) % 7; // Mon = 0
-    return days.map((d, i) => ({
-        d,
-        b: i === todayIdx
-            ? stats.bookingsToday
-            : Math.round(total * weights[i]),
-    }));
+// Try the common field names a booking's date might come under.
+function pickBookingDate(booking) {
+    return (
+        booking.createdAt ??
+        booking.bookingDate ??
+        booking.eventDate ??
+        booking.scheduledAt ??
+        booking.date ??
+        null
+    );
+}
+
+// ─── Real booking trend — rolling last 7 days, built from actual booking dates ─
+//
+// getBookingsGroupedByEventType() returns one entry per event type, each with
+// a nested `bookings` array. We flatten every booking across all categories
+// and bucket it by the day it happened.
+
+function buildBookingTrendFromRaw(raw) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        days.push({
+            key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+            d: d.toLocaleDateString('en-US', { weekday: 'short' }),
+            b: 0,
+        });
+    }
+    const bucketMap = new Map(days.map((day) => [day.key, day]));
+
+    const allBookings = (Array.isArray(raw) ? raw : []).flatMap((group) => group.bookings ?? []);
+
+    let unmatchedCount = 0;
+    allBookings.forEach((b) => {
+        const rawDate = pickBookingDate(b);
+        if (!rawDate) {
+            unmatchedCount += 1;
+            return;
+        }
+        const d = new Date(rawDate);
+        if (Number.isNaN(d.getTime())) {
+            unmatchedCount += 1;
+            return;
+        }
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const bucket = bucketMap.get(key);
+        if (bucket) bucket.b += 1;
+    });
+
+    if (allBookings.length > 0 && unmatchedCount === allBookings.length) {
+        console.warn(
+            'buildBookingTrendFromRaw: none of the bookings had a recognizable date field ' +
+            '(checked createdAt, bookingDate, eventDate, scheduledAt, date). ' +
+            'First booking keys:',
+            Object.keys(allBookings[0])
+        );
+    }
+
+    return days.map(({ d, b }) => ({ d, b }));
 }
 
 function buildVerification(stats) {
@@ -125,16 +179,23 @@ function buildVerification(stats) {
     ];
 }
 
-// Categories aren't returned by adminService yet — static fallback until you
-// add a /bookings/categories endpoint.
-const STATIC_CATEGORIES = [
-    { c: 'Wedding',  n: 412 },
-    { c: 'Event',    n: 318 },
-    { c: 'Portrait', n: 256 },
-    { c: 'Fashion',  n: 189 },
-    { c: 'Product',  n: 142 },
-    { c: 'Travel',   n: 98  },
-];
+// ─── Real categories — built from getBookingsGroupedByEventType() ─────────────
+//
+// The endpoint returns one entry per event type:
+//   { eventTypeName, bookingCount, totalRevenue, bookings: [...] }
+// CategoriesChart just needs { c: <label>, n: <count> }, sorted so the
+// busiest categories show up first.
+
+function buildCategoriesFromRaw(raw, limit = 7) {
+    if (!Array.isArray(raw)) return [];
+    return raw
+        .map((group) => ({
+            c: group.eventTypeName,
+            n: group.bookingCount ?? 0,
+        }))
+        .sort((a, b) => b.n - a.n)
+        .slice(0, limit);
+}
 
 // ─── Dashboard ─────────────────────────────────────────────────────────────────
 
@@ -153,6 +214,8 @@ const Dashboard = () => {
         newUsersToday:         0,
         bookingsToday:         0,
     });
+    const [rawEventTypeData, setRawEventTypeData] = useState([]);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
 
     useEffect(() => {
         adminService()
@@ -162,13 +225,22 @@ const Dashboard = () => {
                 setError('Failed to load dashboard data. Please try again.');
             })
             .finally(() => setLoading(false));
+
+        getBookingsGroupedByEventType()
+            .then(setRawEventTypeData)
+            .catch((err) => {
+                console.error('Categories fetch error:', err);
+                setRawEventTypeData([]);
+            })
+            .finally(() => setCategoriesLoading(false));
     }, []);
 
     // Derive chart-ready arrays from live stats
     const userGrowth   = buildUserGrowth(stats);
-    const bookings     = buildBookingTrend(stats);
+    const bookings      = useMemo(() => buildBookingTrendFromRaw(rawEventTypeData), [rawEventTypeData]);
     const verification = buildVerification(stats);
-    const categories   = STATIC_CATEGORIES;
+    const categories    = useMemo(() => buildCategoriesFromRaw(rawEventTypeData), [rawEventTypeData]);
+    const navigate = useNavigate();
 
     const quickActions = [
         { icon: HiOutlineShieldCheck, label: 'Verify photographers', onClick: () => {} },
@@ -233,9 +305,9 @@ const Dashboard = () => {
                 <h2 className="text-2xl font-semibold text-slate-700 mb-4">Analytics</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <UserGrowthChart   data={userGrowth}   loading={loading} />
-                    <BookingTrendChart data={bookings}     loading={loading} />
+                    <BookingTrendChart data={bookings}     loading={categoriesLoading} />
                     <VerificationChart data={verification} loading={loading} />
-                    <CategoriesChart   data={categories}   loading={loading} />
+                    <CategoriesChart   data={categories}   loading={categoriesLoading} />
                 </div>
             </div>
 

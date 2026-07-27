@@ -331,7 +331,7 @@ const WorkshopFormModal = ({ workshop, onClose, onSaved }) => {
                 </>
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center">
-                  <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center group-hover:bg-sky-100 transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-neutral-700 hover:dark:bg-neutral-800 flex items-center justify-center group-hover:bg-sky-100 transition-colors">
                     <Upload className="w-4.5 h-4.5 text-sky-500" />
                   </div>
                   <div>

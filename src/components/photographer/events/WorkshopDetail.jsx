@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Calendar, MapPin, Clock, Users, Star, CheckCheck, Check, MoreHorizontal, EyeOff, Flag } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Clock, Users, Star, CheckCheck, Check, MoreHorizontal, EyeOff, Flag, Share2 } from "lucide-react";
 import { getMyWorkshopRegistration, getWorkshopById } from "../../../services/workshopService";
 import {
   getRatingSummary,
@@ -15,6 +15,7 @@ import WorkshopRegistration from "./WorkshopRegistration";
 import { ToastContainer } from "../../../ui/Toast";
 import { REPORT_CONTEXT_TYPES } from "../../../constants/reportConstants";
 import ReportModal from "../../admin/report/ReportModel";
+import AllShareModal from "../../user/chat/AllShareModel";
 
 const WorkshopDetail = () => {
   const { id } = useParams();
@@ -39,6 +40,7 @@ const WorkshopDetail = () => {
   const [registration, setRegistration] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [resumingPayment, setResumingPayment] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   // ── Not interested / report menu state ──
   const [menuOpen, setMenuOpen] = useState(false);
@@ -347,24 +349,31 @@ const WorkshopDetail = () => {
               <MoreHorizontal className="w-5 h-5 text-slate-700 dark:text-slate-200" />
             </button>
 
-            {menuOpen && (
-              <div className="absolute right-0 top-11 z-20 w-48 bg-white dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl shadow-md py-1">
-                <button
-                  onClick={handleNotInterested}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
-                >
-                  <EyeOff className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-                  Not interested
-                </button>
-                <button
-                  onClick={handleReport}
-                  className="flex items-center gap-2 w-full px-3 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
-                >
-                  <Flag className="w-4 h-4 text-rose-400" />
-                  Report
-                </button>
-              </div>
-            )}
+           {menuOpen && (
+            <div className="absolute right-0 top-11 z-20 w-48 bg-white dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl shadow-md py-1">
+              <button
+                onClick={handleNotInterested}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+              >
+                <EyeOff className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                Not interested
+              </button>
+              <button
+                onClick={() => { setMenuOpen(false); setShowShareModal(true); }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+              >
+                <Share2 className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                Share
+              </button>
+              <button
+                onClick={handleReport}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-slate-50 dark:hover:bg-slate-900 text-left"
+              >
+                <Flag className="w-4 h-4 text-rose-400" />
+                Report
+              </button>
+            </div>
+          )}
           </div>
         </div>
 
@@ -611,6 +620,17 @@ const WorkshopDetail = () => {
           contextType={REPORT_CONTEXT_TYPES.WORKSHOP}
           contextId={id}
           onClose={() => setReportOpen(false)}
+        />
+      )}
+
+      {showShareModal && (
+        <AllShareModal
+          item={workshop}
+          type="workshop"
+          currentUserId={currentUser?.id}
+          onClose={() => setShowShareModal(false)}
+          onSent={() => {}}  
+          previewImages={[coverImage]}
         />
       )}
     </div>

@@ -159,7 +159,7 @@ const PackageMessageCard = ({
 
             {/* ── Card header ──────────────────────────────────── */}
             <div className="px-4 pt-4 pb-3">
-                <div className="flex items-start justify-between gap-2 mb-3">
+                <div className="flex items-start justify-between gap-2 mb-2.5">
                     <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${theme.chipBg}`}>
                             <TypeIcon className={`w-3.5 h-3.5 ${theme.chipText}`} />
@@ -171,9 +171,13 @@ const PackageMessageCard = ({
                     <StatusTag status={status} />
                 </div>
 
-                <p className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] leading-tight mb-1">{pkg.name}</p>
+                <p className="font-bold text-slate-800 dark:text-slate-100 text-[17px] leading-snug mb-1">
+                    {pkg.name || 'Untitled Package'}
+                </p>
                 {pkg.description && (
-                    <p className="text-[12px] text-slate-400 dark:text-slate-500 leading-relaxed line-clamp-2">{pkg.description}</p>
+                    <p className="text-[12.5px] text-slate-400 dark:text-slate-500 leading-relaxed line-clamp-2">
+                        {pkg.description}
+                    </p>
                 )}
             </div>
 

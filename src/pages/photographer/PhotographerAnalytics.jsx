@@ -90,20 +90,20 @@ const fmtRs = (n) =>
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 const StatCard = ({ icon: Icon, iconBg, iconColor, label, value, trend, trendUp, loading }) => (
-    <div className="bg-white border border-slate-100 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 hover:shadow-sm transition-all">
+    <div className="bg-white dark:bg-neutral-900 border border-slate-100 dark:border-slate-800 rounded-2xl p-5 flex items-start justify-between gap-3 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-sm dark:hover:shadow-none transition-all">
         <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase mb-1.5">{label}</p>
+            <p className="text-[11px] font-semibold tracking-widest text-slate-400 dark:text-slate-500 uppercase mb-1.5">{label}</p>
             {loading
-                ? <div className="h-7 w-20 bg-slate-100 rounded animate-pulse mb-2" />
-                : <p className="text-2xl font-semibold text-slate-800 leading-tight mb-2">{value}</p>
+                ? <div className="h-7 w-20 bg-slate-100 dark:bg-slate-800 rounded animate-pulse mb-2" />
+                : <p className="text-2xl font-semibold text-slate-800 dark:text-slate-100 leading-tight mb-2">{value}</p>
             }
-            <div className={`flex items-center gap-1 text-xs font-medium ${trendUp ? 'text-emerald-600' : 'text-rose-500'}`}>
+            <div className={`flex items-center gap-1 text-xs font-medium ${trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'}`}>
                 {trendUp
                     ? <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M7 17l9.2-9.2M17 17V7H7" /></svg>
                     : <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17 7l-9.2 9.2M7 7v10h10" /></svg>
                 }
                 <span>{trend}</span>
-                <span className="text-slate-400 font-normal ml-0.5">vs last month</span>
+                <span className="text-slate-400 dark:text-slate-500 font-normal ml-0.5">vs last month</span>
             </div>
         </div>
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${iconBg}`}>
@@ -115,9 +115,9 @@ const StatCard = ({ icon: Icon, iconBg, iconColor, label, value, trend, trendUp,
 const ChartTooltip = ({ active, payload, label, prefix = '' }) => {
     if (!active || !payload?.length) return null;
     return (
-        <div className="bg-white border border-slate-200 rounded-xl shadow-lg px-3 py-2">
-            <p className="text-[10px] font-semibold tracking-widest text-slate-400 uppercase mb-0.5">{label}</p>
-            <p className="text-base font-semibold text-slate-800">{prefix}{payload[0].value.toLocaleString()}</p>
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg px-3 py-2">
+            <p className="text-[10px] font-semibold tracking-widest text-slate-400 dark:text-slate-500 uppercase mb-0.5">{label}</p>
+            <p className="text-base font-semibold text-slate-800 dark:text-slate-100">{prefix}{payload[0].value.toLocaleString()}</p>
         </div>
     );
 };
@@ -125,25 +125,25 @@ const ChartTooltip = ({ active, payload, label, prefix = '' }) => {
 const PhotoRow = ({ item, valKey, label, rank, max }) => {
     const val = item[valKey] ?? 0;
     return (
-        <div className="flex items-center gap-3 py-2.5 border-b border-slate-50 last:border-0">
-            <span className="text-[11px] font-bold text-slate-300 w-5 text-right flex-shrink-0">#{rank}</span>
+        <div className="flex items-center gap-3 py-2.5 border-b border-slate-50 dark:border-slate-800 last:border-0">
+            <span className="text-[11px] font-bold text-slate-300 dark:text-slate-600 w-5 text-right flex-shrink-0">#{rank}</span>
             {item.imageUrl
                 ? <img src={item.imageUrl} alt={item.title} className="w-12 h-12 rounded-md object-cover flex-shrink-0" />
-                : <div className="w-12 h-12 rounded-md bg-slate-100 flex-shrink-0" />
+                : <div className="w-12 h-12 rounded-md bg-slate-100 dark:bg-slate-800 flex-shrink-0" />
             }
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-slate-700 truncate">{item.title || 'Untitled'}</p>
-                <p className="text-xs text-slate-400">{val.toLocaleString()} {label}</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">{item.title || 'Untitled'}</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">{val.toLocaleString()} {label}</p>
             </div>
-            <div className="w-20 h-1.5 bg-slate-100 rounded-full flex-shrink-0">
-                <div className="h-full bg-sky-400 rounded-full" style={{ width: `${Math.round((val / max) * 100)}%` }} />
+            <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full flex-shrink-0">
+                <div className="h-full bg-sky-400 dark:bg-sky-500 rounded-full" style={{ width: `${Math.round((val / max) * 100)}%` }} />
             </div>
         </div>
     );
 };
 
 const ChartSkeleton = ({ h = 220 }) => (
-    <div className={`bg-slate-50 rounded-xl animate-pulse`} style={{ height: h }} />
+    <div className={`bg-slate-50 dark:bg-slate-800 rounded-xl animate-pulse`} style={{ height: h }} />
 );
 
 const PERIODS = ['7D', '30D', '90D', '1Y'];
@@ -198,7 +198,13 @@ const PhotographerAnalytics = () => {
     const { bookingsData, earningsData } = buildMonthlyData(bookings);
 
     const totalBookings      = bookings.length;
-    const confirmedBookings  = bookings.filter(b => b.status === 'CONFIRMED').length;
+
+    // "Upcoming" = confirmed bookings whose event date hasn't happened yet
+    const now = new Date();
+    const upcomingBookings = bookings.filter(
+        b => b.status === 'CONFIRMED' && new Date(b.eventDate) >= now
+    ).length;
+
     const totalEarnings      = bookings
         .filter(b => b.paymentStatus === 'PAID')
         .reduce((s, b) => s + (Number(b.price) || 0), 0);
@@ -214,35 +220,35 @@ const PhotographerAnalytics = () => {
     const stats = [
         {
             icon: HiOutlineEye,
-            iconBg: 'bg-sky-50', iconColor: 'text-sky-500',
+            iconBg: 'bg-sky-50 dark:bg-sky-950/40', iconColor: 'text-sky-500 dark:text-sky-400',
             label: 'Profile Views',
             value: fmt(profile?.profileViewCount ?? 0),
             trend: '—', trendUp: true,
         },
         {
             icon: HiOutlineCalendar,
-            iconBg: 'bg-violet-50', iconColor: 'text-violet-500',
+            iconBg: 'bg-violet-50 dark:bg-violet-950/40', iconColor: 'text-violet-500 dark:text-violet-400',
             label: 'Total Bookings',
             value: String(totalBookings),
             trend: bookingTrend.label, trendUp: bookingTrend.up,
         },
         {
             icon: HiOutlineTrendingUp,
-            iconBg: 'bg-emerald-50', iconColor: 'text-emerald-500',
+            iconBg: 'bg-emerald-50 dark:bg-emerald-950/40', iconColor: 'text-emerald-500 dark:text-emerald-400',
             label: 'Total Earnings',
             value: fmtRs(totalEarnings),
             trend: earningTrend.label, trendUp: earningTrend.up,
         },
         {
             icon: HiOutlinePhotograph,
-            iconBg: 'bg-amber-50', iconColor: 'text-amber-500',
-            label: 'Confirmed',
-            value: String(confirmedBookings),
+            iconBg: 'bg-amber-50 dark:bg-amber-950/40', iconColor: 'text-amber-500 dark:text-amber-400',
+            label: 'Upcoming',
+            value: String(upcomingBookings),
             trend: '—', trendUp: true,
         },
         {
             icon: HiOutlineUsers,
-            iconBg: 'bg-pink-50', iconColor: 'text-pink-500',
+            iconBg: 'bg-pink-50 dark:bg-pink-950/40', iconColor: 'text-pink-500 dark:text-pink-400',
             label: 'Followers',
             value: fmt(followStats?.followersCount ?? 0),
             trend: '—', trendUp: true,
@@ -270,20 +276,20 @@ const PhotographerAnalytics = () => {
     });
 
     if (error) return (
-        <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
-            <p className="text-slate-500 text-sm">Failed to load analytics</p>
-            <p className="text-slate-400 text-xs">{error}</p>
-            <button onClick={load} className="mt-2 px-4 py-2 bg-sky-500 text-white text-sm rounded-lg hover:bg-sky-600 transition-colors">
+        <div className="flex flex-col items-center justify-center py-20 gap-3 text-center dark:bg-black">
+            <p className="text-slate-500 dark:text-slate-400 text-sm">Failed to load analytics</p>
+            <p className="text-slate-400 dark:text-slate-500 text-xs">{error}</p>
+            <button onClick={load} className="mt-2 px-4 py-2 bg-sky-500 dark:bg-sky-500 text-white text-sm rounded-lg hover:bg-sky-600 dark:hover:bg-sky-400 transition-colors">
                 Retry
             </button>
         </div>
     );
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 dark:bg-black">
             {/* Header */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h1 className="text-2xl font-semibold text-slate-700">Analytics</h1>
+                <h1 className="text-2xl font-semibold text-slate-700 dark:text-slate-100">Analytics</h1>
                 <div className="flex gap-1.5">
                     {PERIODS.map(p => (
                         <button
@@ -291,8 +297,8 @@ const PhotographerAnalytics = () => {
                             onClick={() => setPeriod(p)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                                 period === p
-                                    ? 'bg-sky-500 text-white shadow-sm'
-                                    : 'bg-white border border-slate-200 text-slate-500 hover:border-slate-300'
+                                    ? 'bg-sky-500 dark:bg-sky-500 text-white shadow-sm'
+                                    : 'bg-white dark:bg-black border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
                             {p}
@@ -307,16 +313,16 @@ const PhotographerAnalytics = () => {
             </div>
 
             {/* Trend chart */}
-            <div className="bg-white border border-slate-100 rounded-2xl p-5">
+            <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
                 <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
-                    <p className="text-sm font-semibold text-slate-500">Trend Overview</p>
+                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Trend Overview</p>
                     <div className="flex gap-1.5 flex-wrap">
                         {Object.entries(CHART_MAP).map(([k, v]) => (
                             <button
                                 key={k}
                                 onClick={() => setActiveChart(k)}
                                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                                    activeChart === k ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+                                    activeChart === k ? 'bg-slate-800 dark:bg-slate-700 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                                 }`}
                             >
                                 {v.label}
@@ -333,7 +339,7 @@ const PhotographerAnalytics = () => {
                                     <stop offset="100%" stopColor={chart.color} stopOpacity={0} />
                                 </linearGradient>
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" strokeOpacity={0.15} vertical={false} />
                             <XAxis dataKey="month" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
                             <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={false} tickLine={false} />
                             <Tooltip content={<ChartTooltip prefix={chart.prefix} />} />
@@ -348,12 +354,12 @@ const PhotographerAnalytics = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
                 {/* Bookings per month */}
-                <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                    <p className="text-sm font-semibold text-slate-500 mb-4 pb-2.5 border-b border-slate-50">Bookings per Month</p>
+                <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
+                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-4 pb-2.5 border-b border-slate-50 dark:border-slate-800">Bookings per Month</p>
                     {loading ? <ChartSkeleton h={180} /> : (
                         <ResponsiveContainer width="100%" height={180}>
                             <BarChart data={bookingsData} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="#334155" strokeOpacity={0.15} vertical={false} />
                                 <XAxis dataKey="month" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
                                 <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
                                 <Tooltip content={<ChartTooltip />} />
@@ -363,26 +369,9 @@ const PhotographerAnalytics = () => {
                     )}
                 </div>
 
-                {/* Earnings trend */}
-                {/* <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                    <p className="text-sm font-semibold text-slate-500 mb-4 pb-2.5 border-b border-slate-50">Earnings Trend (Paid Only)</p>
-                    {loading ? <ChartSkeleton h={180} /> : (
-                        <ResponsiveContainer width="100%" height={180}>
-                            <LineChart data={earningsData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                                <XAxis dataKey="month" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
-                                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={false} tickLine={false} />
-                                <Tooltip content={<ChartTooltip prefix="Rs " />} />
-                                <Line type="monotone" dataKey="earnings" stroke="#34d399" strokeWidth={2}
-                                    dot={false} activeDot={{ r: 4, fill: '#34d399', strokeWidth: 0 }} />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    )}
-                </div> */}
-
                 {/* Earnings Breakdown */}
-                <div className="bg-white border border-slate-100 rounded-2xl p-5">
-                    <p className="text-sm font-semibold text-slate-500 mb-4 pb-2.5 border-b border-slate-50">Earnings Breakdown</p>
+                <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5">
+                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-4 pb-2.5 border-b border-slate-50 dark:border-slate-800">Earnings Breakdown</p>
                     {loading ? <ChartSkeleton h={180} /> : (
                         <ResponsiveContainer width="100%" height={180}>
                             <PieChart>
@@ -414,23 +403,23 @@ const PhotographerAnalytics = () => {
                                 </Pie>
                                 <Tooltip formatter={(val) => [`Rs ${val.toLocaleString()}`, 'Amount']} />
                                 <Legend iconType="circle" iconSize={8}
-                                    formatter={(val) => <span className="text-xs text-slate-500">{val}</span>} />
+                                    formatter={(val) => <span className="text-xs text-slate-500 dark:text-slate-400">{val}</span>} />
                             </PieChart>
                         </ResponsiveContainer>
                     )}
                 </div>
 
                 {/* Top content */}
-                <div className="bg-white border border-slate-100 rounded-2xl p-5 lg:col-span-2">
-                    <div className="flex items-center justify-between flex-wrap gap-2 mb-3 pb-2.5 border-b border-slate-50">
-                        <p className="text-sm font-semibold text-slate-500">Top Content</p>
+                <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 lg:col-span-2">
+                    <div className="flex items-center justify-between flex-wrap gap-2 mb-3 pb-2.5 border-b border-slate-50 dark:border-slate-800">
+                        <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">Top Content</p>
                         <div className="flex gap-1.5">
                             {['viewed', 'saved'].map(t => (
                                 <button
                                     key={t}
                                     onClick={() => setTopTab(t)}
                                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                                        topTab === t ? 'bg-slate-800 text-white' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
+                                        topTab === t ? 'bg-slate-800 dark:bg-slate-700 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                                     }`}
                                 >
                                     Most {t === 'viewed' ? 'Viewed' : 'Saved'}
@@ -443,10 +432,10 @@ const PhotographerAnalytics = () => {
                         <div className="space-y-3">
                             {Array(5).fill(0).map((_, i) => (
                                 <div key={i} className="flex items-center gap-3">
-                                    <div className="w-12 h-12 bg-slate-100 rounded-md animate-pulse flex-shrink-0" />
+                                    <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-md animate-pulse flex-shrink-0" />
                                     <div className="flex-1 space-y-1.5">
-                                        <div className="h-3 bg-slate-100 rounded animate-pulse w-3/4" />
-                                        <div className="h-2.5 bg-slate-100 rounded animate-pulse w-1/3" />
+                                        <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded animate-pulse w-3/4" />
+                                        <div className="h-2.5 bg-slate-100 dark:bg-slate-800 rounded animate-pulse w-1/3" />
                                     </div>
                                 </div>
                             ))}
@@ -467,7 +456,7 @@ const PhotographerAnalytics = () => {
                                 ))
                             }
                             {(topTab === 'viewed' ? mostViewed : mostSaved).length === 0 && (
-                                <p className="text-sm text-slate-400 py-4 col-span-2">No data yet.</p>
+                                <p className="text-sm text-slate-400 dark:text-slate-500 py-4 col-span-2">No data yet.</p>
                             )}
                         </div>
                     )}

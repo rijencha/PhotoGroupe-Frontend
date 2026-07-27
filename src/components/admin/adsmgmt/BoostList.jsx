@@ -177,7 +177,7 @@ const sortByActiveFirst = (list) =>
     [...list].sort((a, b) => (STATUS_ORDER[a.status] ?? 99) - (STATUS_ORDER[b.status] ?? 99));
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const FILTER_TABS = ['ALL', 'ACTIVE', 'PENDING', 'EXPIRED', 'CANCELLED'];
 
 const BoostList = () => {

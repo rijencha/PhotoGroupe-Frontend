@@ -33,19 +33,16 @@ export const getAllCategories = async (page = 0, pageSize = 20) => {
 export const searchCategories = async (keyword, page = 0, pageSize = 10) => {
     const response = await fetch(
         `${BASE_URL}/categories/search?keyword=${encodeURIComponent(keyword)}&page=${page}&size=${pageSize}`,
-        {
-            method: "GET",
-            headers: getAuthHeaders(),
-        }
+        { method: "GET", headers: getAuthHeaders() }
     );
- 
     if (!response.ok) {
         throw new Error(`Failed to search categories: ${response.status} ${response.statusText}`);
     }
- 
     const data = await response.json();
- 
-    return extractArray(await response.json());
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.content)) return data.content;
+    if (Array.isArray(data.data)) return data.data;
+    return [];
 };
 
 

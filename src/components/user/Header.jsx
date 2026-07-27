@@ -90,7 +90,7 @@ const NotifSkeleton = () => (
 
 // ── Notification row ──────────────────────────────────────────────────────────
 
-const NotifItem = ({ notif, onMarkRead }) => {
+const NotifItem = ({ notif, onSelect }) => {
     const { Icon, grad } = getTypeMeta(notif.type);
 
     const senderName    = notif.senderName ?? notif.sender?.fullName ?? notif.sender?.name ?? null;
@@ -99,7 +99,7 @@ const NotifItem = ({ notif, onMarkRead }) => {
 
     return (
         <button
-            onClick={() => !notif.read && onMarkRead(notif.id)}
+            onClick={() => onSelect(notif)}
             className={`
                 group w-full flex items-start gap-3.5 px-5 py-3.5 text-left
                 transition-colors duration-150
@@ -196,12 +196,17 @@ const Header = () => {
         setIsNotifOpen(v => !v);
     };
 
-    const handleMarkAsRead = async (notifId) => {
-        setNotifications(prev => prev.map(n => n.id === notifId ? { ...n, read: true } : n));
+    const handleSelectNotification = async (notif) => {
         try {
-            await markNotificationAsRead(notifId);
+            if (!notif.read) {
+                setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, read: true } : n));
+                await markNotificationAsRead(notif.id);
+            }
         } catch (err) {
             console.error('Failed to mark as read:', err);
+        } finally {
+            setIsNotifOpen(false);
+            if (notif.link) navigate(notif.link);
         }
     };
 
@@ -321,10 +326,21 @@ const Header = () => {
                     ) : (
                         <div className="flex items-center gap-2 shrink-0">
                             <nav className="hidden md:flex items-center gap-1 mr-2">
-                                <NavLink to="/" end className={({ isActive }) =>
+                                {/* <NavLink to="/" end className={({ isActive }) =>
                                     `px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}`
                                 }>
                                     Home
+                                </NavLink> */}
+                                <NavLink 
+                                    to="/about" 
+                                    end 
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={({ isActive }) =>
+                                        `px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}`
+                                    }
+                                >
+                                    About us
                                 </NavLink>
                                 <NavLink to="/explore" className={({ isActive }) =>
                                     `px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}`
@@ -438,7 +454,7 @@ const Header = () => {
                                 </div>
                                 <div>
                                     {items.map(notif => (
-                                        <NotifItem key={notif.id} notif={notif} onMarkRead={handleMarkAsRead} />
+                                        <NotifItem key={notif.id} notif={notif} onSelect={handleSelectNotification} />
                                     ))}
                                 </div>
                             </div>

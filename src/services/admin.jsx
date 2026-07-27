@@ -30,7 +30,7 @@ export const rejectPhotographer = (photographerId) =>
     headers: getAuthHeaders(),
   }).then(r => r.json());
 
-  export const getBookingsGroupedByEventType = (status) => {
+export const getBookingsGroupedByEventType = (status) => {
   const query = status ? `?status=${status}` : '';
   return fetch(`${BASE_URL}/admin/booking/event-type${query}`, {
     headers: getAuthHeaders(),
@@ -116,3 +116,5 @@ export const getAllUsers = () =>
   fetch(`${BASE_URL}/admin/all`, {
     headers: getAuthHeaders(),
   }).then(r => r.json());
+
+  

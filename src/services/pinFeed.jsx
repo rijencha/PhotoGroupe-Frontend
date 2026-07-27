@@ -1,9 +1,12 @@
 const API_URL = 'http://localhost:8080/api/users/pins';
 
-const getAuthHeaders = () => ({
-  'Content-Type': 'application/json',
-  'Authorization': `Bearer ${localStorage.getItem('AUTH_TOKEN')}`,
-});
+const getAuthHeaders = () => {
+  const token = localStorage.getItem('AUTH_TOKEN');
+  return {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+};
 
 
 // export const getAllPins = async (page = 0, size = 20, categoryName = null) => {

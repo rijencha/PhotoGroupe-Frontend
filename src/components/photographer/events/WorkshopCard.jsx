@@ -86,7 +86,7 @@ const WorkshopCard = ({ workshop, onNotInterested }) => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
 
               {/* Price tag — top, leaves room for the menu button */}
-              <span className="absolute top-3 left-3 bg-white dark:bg-black text-sky-700 dark:text-sky-400 text-xs font-semibold px-2.5 py-1 rounded-full">
+              <span className="absolute top-3 left-3 bg-neutral-900 dark:bg-black text-sky-400 dark:text-sky-400 text-xs font-semibold px-2.5 py-1 rounded-full">
                 NPR {price.toLocaleString()}
               </span>
 
@@ -105,7 +105,7 @@ const WorkshopCard = ({ workshop, onNotInterested }) => {
                   onClick={(e) => { e.stopPropagation(); setMenuOpen(o => !o); }}
                   className="w-7 h-7 flex items-center justify-center transition-colors rounded-full hover:bg-black/50 hover:dark:bg-black/50"
                 >
-                  <MoreHorizontal className="w-8 h-8 text-slate-100 dark:text-slate-100 hover:text-slate-200 hover:text-slate-300 cursor-pointer" />
+                  <MoreHorizontal className="w-7 h-7 text-slate-100 dark:text-slate-100 hover:text-slate-200 hover:text-slate-300 cursor-pointer" />
                 </button>
 
                 {menuOpen && (

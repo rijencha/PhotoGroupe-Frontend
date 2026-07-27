@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   HiOutlinePlus,
   HiOutlinePencil,
@@ -8,6 +9,7 @@ import {
   HiOutlineClock,
   HiOutlineCurrencyDollar,
   HiOutlineTag,
+  HiOutlineArrowLeft,
 } from "react-icons/hi";
 import { createPackageTemplate, deletePackageTemplate, getMyPackageTemplates, updatePackageTemplate } from "../../../services/packageService";
 
@@ -27,8 +29,8 @@ const TypeBadge = ({ type }) => (
   <span
     className={`text-[10px] font-bold px-2 py-0.5 rounded-full tracking-wide ${
       type === "PREMIUM"
-        ? "bg-violet-50 text-violet-600 border border-violet-200"
-        : "bg-sky-50 text-sky-600 border border-sky-200"
+        ? "bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-200 dark:border-violet-800"
+        : "bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800"
     }`}
   >
     {type}
@@ -57,36 +59,36 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 dark:bg-black/70"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4">
+      <div className="bg-white dark:bg-black border border-transparent dark:border-slate-800 rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-slate-800">
+          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
             {isEdit ? "Edit Package" : "Create Package"}
           </h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 transition">
-            <HiOutlineX className="w-4 h-4 text-slate-500" />
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <HiOutlineX className="w-4 h-4 text-slate-500 dark:text-slate-400" />
           </button>
         </div>
 
         <div className="space-y-4">
           {/* Name */}
           <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Package Name</label>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Package Name</label>
             <input
               name="name"
               value={form.name}
               onChange={handleChange}
               placeholder="e.g. Wedding Basic"
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-300 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500 focus:border-transparent transition"
             />
           </div>
 
           {/* Price + Delivery */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">Price (NPR)</label>
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Price (NPR)</label>
               <input
                 name="price"
                 type="number"
@@ -94,11 +96,11 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
                 value={form.price}
                 onChange={handleChange}
                 placeholder="25000"
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-300 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500 focus:border-transparent transition"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">Delivery Days</label>
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Delivery Days</label>
               <input
                 name="deliveryDays"
                 type="number"
@@ -106,14 +108,14 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
                 value={form.deliveryDays}
                 onChange={handleChange}
                 placeholder="10"
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-300 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500 focus:border-transparent transition"
               />
             </div>
           </div>
 
           {/* Package Type */}
           <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Package Type</label>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Package Type</label>
             <div className="flex gap-2">
               {PACKAGE_TYPES.map((type) => (
                 <button
@@ -123,14 +125,14 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
                   className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition ${
                     form.packageType === type
                       ? "bg-sky-500 text-white border-sky-500"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-sky-300"
+                      : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-300 dark:hover:border-sky-600"
                   }`}
                 >
                   {type.charAt(0) + type.slice(1).toLowerCase()}
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1.5">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
               {form.packageType === "PREMIUM"
                 ? "Fixed price — client can only accept or reject."
                 : "Negotiable — client can counter-offer."}
@@ -139,19 +141,19 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-medium text-slate-500 mb-1">Description</label>
+            <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Description</label>
             <textarea
               name="description"
               value={form.description}
               onChange={handleChange}
               placeholder="300 edited photos + album"
               rows={3}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition resize-none"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-300 dark:placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-400 dark:focus:ring-sky-500 focus:border-transparent transition resize-none"
             />
           </div>
 
           {error && (
-            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-xl px-4 py-2.5">
+            <p className="text-xs text-red-500 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-900 rounded-xl px-4 py-2.5">
               {error}
             </p>
           )}
@@ -160,7 +162,7 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-500 hover:bg-slate-50 transition"
+              className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
             >
               Cancel
             </button>
@@ -182,22 +184,22 @@ const PackageFormModal = ({ initial, onSave, onClose, loading }) => {
 // ─── Delete Confirm Modal ─────────────────────────────────────
 const DeleteConfirmModal = ({ pkg, onConfirm, onClose, loading }) => (
   <div
-    className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50"
+    className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 dark:bg-black/70"
     onClick={(e) => e.target === e.currentTarget && onClose()}
   >
-    <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
-      <div className="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center mx-auto mb-4">
-        <HiOutlineTrash className="w-5 h-5 text-rose-500" />
+    <div className="bg-white dark:bg-black border border-transparent dark:border-slate-800 rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+      <div className="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center mx-auto mb-4">
+        <HiOutlineTrash className="w-5 h-5 text-rose-500 dark:text-rose-400" />
       </div>
-      <h3 className="text-base font-semibold text-slate-800 text-center mb-1">Delete package?</h3>
-      <p className="text-sm text-slate-500 text-center mb-5">
-        <span className="font-medium text-slate-700">"{pkg.name}"</span> will be permanently removed.
+      <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100 text-center mb-1">Delete package?</h3>
+      <p className="text-sm text-slate-500 dark:text-slate-400 text-center mb-5">
+        <span className="font-medium text-slate-700 dark:text-slate-200">"{pkg.name}"</span> will be permanently removed.
         Sent packages are not affected.
       </p>
       <div className="flex gap-3">
         <button
           onClick={onClose}
-          className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition"
+          className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
         >
           Cancel
         </button>
@@ -215,37 +217,37 @@ const DeleteConfirmModal = ({ pkg, onConfirm, onClose, loading }) => (
 
 // ─── Package Card ─────────────────────────────────────────────
 const PackageCard = ({ pkg, onEdit, onDelete }) => (
-  <div className="bg-white border border-slate-100 rounded-2xl p-5 hover:border-slate-200 hover:shadow-sm transition-all flex flex-col gap-3">
+  <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-sm transition-all flex flex-col gap-3">
     <div className="flex items-start justify-between gap-2">
       <div>
-        <p className="font-semibold text-slate-800 text-sm mb-1">{pkg.name}</p>
+        <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm mb-1">{pkg.name}</p>
         <TypeBadge type={pkg.packageType} />
       </div>
       <div className="flex gap-1.5 flex-shrink-0">
         <button
           onClick={() => onEdit(pkg)}
-          className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition"
+          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
         >
-          <HiOutlinePencil className="w-3.5 h-3.5 text-slate-500" />
+          <HiOutlinePencil className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
         </button>
         <button
           onClick={() => onDelete(pkg)}
-          className="p-1.5 rounded-lg border border-rose-100 hover:bg-rose-50 transition"
+          className="p-1.5 rounded-lg border border-rose-100 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition"
         >
-          <HiOutlineTrash className="w-3.5 h-3.5 text-rose-400" />
+          <HiOutlineTrash className="w-3.5 h-3.5 text-rose-400 dark:text-rose-400" />
         </button>
       </div>
     </div>
 
-    <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">{pkg.description}</p>
+    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">{pkg.description}</p>
 
-    <div className="flex items-center gap-4 pt-1 border-t border-slate-50">
-      <span className="flex items-center gap-1 text-xs text-slate-600 font-medium">
-        <HiOutlineCurrencyDollar className="w-3.5 h-3.5 text-slate-400" />
+    <div className="flex items-center gap-4 pt-1 border-t border-slate-50 dark:border-slate-800">
+      <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 font-medium">
+        <HiOutlineCurrencyDollar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
         NPR {Number(pkg.price).toLocaleString()}
       </span>
-      <span className="flex items-center gap-1 text-xs text-slate-500">
-        <HiOutlineClock className="w-3.5 h-3.5 text-slate-400" />
+      <span className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+        <HiOutlineClock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
         {pkg.deliveryDays} days delivery
       </span>
     </div>
@@ -254,20 +256,21 @@ const PackageCard = ({ pkg, onEdit, onDelete }) => (
 
 // ─── Skeleton Card ────────────────────────────────────────────
 const SkeletonCard = () => (
-  <div className="bg-white border border-slate-100 rounded-2xl p-5 space-y-3">
-    <div className="h-4 w-36 bg-slate-100 animate-pulse rounded-md" />
-    <div className="h-3 w-16 bg-slate-100 animate-pulse rounded-full" />
-    <div className="h-3 w-full bg-slate-100 animate-pulse rounded-md" />
-    <div className="h-3 w-2/3 bg-slate-100 animate-pulse rounded-md" />
-    <div className="flex gap-4 pt-1 border-t border-slate-50">
-      <div className="h-3 w-24 bg-slate-100 animate-pulse rounded-md" />
-      <div className="h-3 w-20 bg-slate-100 animate-pulse rounded-md" />
+  <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+    <div className="h-4 w-36 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
+    <div className="h-3 w-16 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-full" />
+    <div className="h-3 w-full bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
+    <div className="h-3 w-2/3 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
+    <div className="flex gap-4 pt-1 border-t border-slate-50 dark:border-slate-800">
+      <div className="h-3 w-24 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
+      <div className="h-3 w-20 bg-slate-100 dark:bg-slate-800 animate-pulse rounded-md" />
     </div>
   </div>
 );
 
 // ─── Main Component ───────────────────────────────────────────
 const PackageManager = () => {
+  const navigate = useNavigate();
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -328,11 +331,20 @@ const PackageManager = () => {
 
   return (
     <div className="space-y-5">
+      {/* Back button */}
+      <button
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
+      >
+        <HiOutlineArrowLeft className="w-4 h-4" />
+        Back
+      </button>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-700">Packages</h1>
-          <p className="text-sm text-slate-400 mt-0.5">Manage your pricing templates for clients.</p>
+          <h1 className="text-2xl font-semibold text-slate-700 dark:text-slate-100">Packages</h1>
+          <p className="text-sm text-slate-400 dark:text-slate-500 mt-0.5">Manage your pricing templates for clients.</p>
         </div>
         <button
           onClick={openCreate}
@@ -345,7 +357,7 @@ const PackageManager = () => {
 
       {/* Summary row */}
       {!loading && templates.length > 0 && (
-        <div className="flex items-center gap-4 text-xs text-slate-400">
+        <div className="flex items-center gap-4 text-xs text-slate-400 dark:text-slate-500">
           <span className="flex items-center gap-1">
             <HiOutlineTag className="w-3.5 h-3.5" />
             {templates.length} package{templates.length !== 1 ? "s" : ""}
@@ -361,12 +373,12 @@ const PackageManager = () => {
           {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       ) : templates.length === 0 ? (
-        <div className="bg-white border border-slate-100 rounded-2xl p-12 text-center">
-          <div className="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center mx-auto mb-3">
-            <HiOutlineTag className="w-5 h-5 text-sky-400" />
+        <div className="bg-white dark:bg-black border border-slate-100 dark:border-slate-800 rounded-2xl p-12 text-center">
+          <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center mx-auto mb-3">
+            <HiOutlineTag className="w-5 h-5 text-sky-400 dark:text-sky-400" />
           </div>
-          <p className="text-sm font-medium text-slate-600 mb-1">No packages yet</p>
-          <p className="text-xs text-slate-400 mb-4">Create your first pricing package to send to clients.</p>
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">No packages yet</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mb-4">Create your first pricing package to send to clients.</p>
           <button
             onClick={openCreate}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-medium transition"
