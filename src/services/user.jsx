@@ -31,6 +31,7 @@ export const getUserById = async (userId) => {
     const response = await fetch(`${API_URL}/${userId}`, {
         method: 'GET',
         headers: getAuthHeaders(),
+        cache: 'no-store', 
     });
     if (!response.ok) throw new Error('Failed to fetch user data.');
     const data = await response.json();
@@ -81,6 +82,7 @@ export const getAllPhotographers = async () => {
     const response = await fetch(`${API_URL}/photographers`, {
         method: 'GET',
         headers: getAuthHeaders(),
+        cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch photographers.');
     const data = await response.json();
@@ -105,6 +107,7 @@ export const getTopPhotographers = async (limit = 8) => {
     {
       method: 'GET',
       headers: getAuthHeaders(),
+      cache: 'no-store', // Ensure we always get the latest data
     }
   );
 
@@ -119,6 +122,7 @@ export const getPhotographerById = async (photographerId) => {
     const response = await fetch(`${API_URL}/photographers/${photographerId}`, {
         method: 'GET',
         headers: getAuthHeaders(),
+        cache: 'no-store',
     });
     if (!response.ok) throw new Error('Failed to fetch photographer details.');
     const data = await response.json();

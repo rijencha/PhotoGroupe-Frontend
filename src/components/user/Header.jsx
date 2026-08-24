@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
     HiOutlinePhotograph,
     HiOutlineSearch,
@@ -20,6 +20,7 @@ import {
     markAllNotificationsAsRead,
 } from '../../services/notifications';
 import logo from '../../assets/Photogroupe Logo.png';
+import { useHomeRefresh } from '../../context/HomeRefreshContext';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -112,7 +113,11 @@ const NotifItem = ({ notif, onSelect }) => {
             <div className="relative shrink-0">
                 <div className="h-11 w-11 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center ring-1 ring-slate-100 dark:text-slate-100 dark:ring-slate-700">
                     {senderPic ? (
-                        <img src={senderPic} alt={senderName ?? ''} className="h-full w-full object-cover" />
+                        <img
+                            src={`${senderPic}${senderPic.includes('?') ? '&' : '?'}v=${notif.senderUpdatedAt ?? Date.now()}`}
+                            alt={senderName ?? ''}
+                            className="h-full w-full object-cover"
+                        />
                     ) : (
                         <span className="text-sm font-semibold text-slate-500 dark:text-slate-100">{senderInitial}</span>
                     )}
@@ -171,6 +176,16 @@ const Header = () => {
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
     }, []);
+
+    const { pathname } = useLocation();
+    const { triggerHomeRefresh } = useHomeRefresh();
+
+    const handleLogoClick = (e) => {
+        if (pathname === '/') {
+            e.preventDefault();
+            triggerHomeRefresh();
+        }
+    };
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
 
@@ -254,7 +269,7 @@ const Header = () => {
                 <div className="flex items-center gap-4 h-16">
 
                     {/* Logo */}
-                    <NavLink to="/" className="flex items-center gap-2 text-2xl font-bold text-slate-800 shrink-0 dark:text-slate-100">
+                    <NavLink to="/" onClick={handleLogoClick} className="flex items-center gap-2 text-2xl font-bold text-slate-800 shrink-0 dark:text-slate-100">
                         <img src={logo} alt="PhotoGroupe" className="h-8 w-8 object-contain" />
                         <span className="hidden sm:block">PhotoGroupe</span>
                     </NavLink>
@@ -305,7 +320,11 @@ const Header = () => {
                             <NavLink to={`/profile/${currentUser.id}`}>
                                 <div className="h-9 w-9 rounded-full overflow-hidden bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center ring-2 ring-white dark:ring-slate-800 shadow-sm hover:ring-sky-400 transition">
                                     {currentUser.profilePicture ? (
-                                        <img src={currentUser.profilePicture} alt="Profile" className="h-full w-full object-cover" />
+                                        <img
+                                            src={`${currentUser.profilePicture}${currentUser.profilePicture.includes('?') ? '&' : '?'}v=${currentUser.updatedAt ?? Date.now()}`}
+                                            alt="Profile"
+                                            className="h-full w-full object-cover"
+                                        />
                                     ) : (
                                         <span className="text-sm font-bold text-white">{initials}</span>
                                     )}
@@ -348,10 +367,10 @@ const Header = () => {
                                     Explore
                                 </NavLink>
                             </nav>
-                            <NavLink to="/" className="text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 px-4 py-2 rounded-md text-sm font-medium">
+                            <NavLink to="/auth" className="text-slate-700 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 px-4 py-2 rounded-md text-sm font-medium">
                                 Log In
                             </NavLink>
-                            <NavLink to="/" state={{ signup: true }} className="bg-sky-500 text-white px-4 py-2 rounded-full hover:bg-sky-600 text-sm font-medium shadow-sm">
+                            <NavLink to="/auth" state={{ signup: true }} className="bg-sky-500 text-white px-4 py-2 rounded-full hover:bg-sky-600 text-sm font-medium shadow-sm">
                                 Sign Up
                             </NavLink>
                         </div>

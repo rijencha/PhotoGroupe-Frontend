@@ -29,6 +29,7 @@ import { doLogout } from '../../services/auth';
 import { ROLES } from '../../constants/roles';
 import { canAccessPhotographerFeatures } from '../../lib/utils/permissions';
 import { HiOutlineBookmark } from 'react-icons/hi2';
+import { useHomeRefresh } from '../../context/HomeRefreshContext';
 
 
 // ── Nav data ──────────────────────────────────────────────────────────────────
@@ -42,10 +43,10 @@ const mainNav = [
 const dashboardItems = [
     { label: 'Overview',    icon: LayoutDashboard, to: '/dashboard',              end: true },
     { label: 'Analytics',   icon: BarChart2,       to: '/dashboard/analytics' },
-    { label: 'Bookings',    icon: CalendarDays,    to: '/dashboard/bookings',     badge: 3 },
+    { label: 'Bookings',    icon: CalendarDays,    to: '/dashboard/bookings'},
     { label: 'Portfolio',   icon: Image,           to: '/dashboard/portfolio' },
     { label: 'Earnings',    icon: Coins,           to: '/dashboard/earnings' },
-    { label: 'Workshop', icon: GraduationCap,  to: '/dashboard/workshops',    badge: 2 },
+    { label: 'Workshop', icon: GraduationCap,  to: '/dashboard/workshops' },
 ];
 
 const EASE = '380ms cubic-bezier(0.4,0,0.2,1)';
@@ -78,11 +79,12 @@ const Tooltip = ({ label, show, children }) => (
 
 // ── Sidebar Link ──────────────────────────────────────────────────────────────
 
-const SidebarLink = ({ to, icon: Icon, label, badge, end, indent = false, showLabel = true }) => (
+const SidebarLink = ({ to, icon: Icon, label, badge, end, indent = false, showLabel = true, onClick }) => (
     <Tooltip label={label} show={!showLabel}>
         <NavLink
             to={to}
             end={end}
+            onClick={onClick}
             className={({ isActive }) =>
                 `relative flex items-center py-2.5 rounded-sm text-base font-medium transition-colors duration-150 w-full
                  ${isActive
@@ -123,13 +125,21 @@ const SidebarLink = ({ to, icon: Icon, label, badge, end, indent = false, showLa
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 
-const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) => {
+const UserSidebar = ({
+        unreadMessageCount = 0,
+        bookingBadge = 0,
+        workshopBadge = 0,
+        sidebarOpen = false,
+        onToggle,
+    }) => {
     const { currentUser } = useAuth();
     const navigate        = useNavigate();
     const { pathname }    = useLocation();
+    const { triggerHomeRefresh } = useHomeRefresh();
 
     const isPhotographer = canAccessPhotographerFeatures(currentUser);
     const isDashboardRoute = pathname.startsWith('/dashboard');
+    const dashboardBadgeTotal = (bookingBadge ?? 0) + (workshopBadge ?? 0);
 
     const [dashboardOpen, setDashboardOpen] = useState(isDashboardRoute);
     const showPendingBanner =
@@ -193,6 +203,12 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                         {...item}
                         badge={item.label === 'Messages' ? unreadMessageCount : 0}
                         showLabel={sidebarOpen}
+                        onClick={item.to === '/' ? (e) => {
+                            if (pathname === '/') {
+                                e.preventDefault();
+                                triggerHomeRefresh();
+                            }
+                        } : undefined}
                     />
                 ))}
 
@@ -206,13 +222,14 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                     />
                 )}
                 {currentUser && (
-                <SidebarLink
-                    to="/bookings"
-                    icon={CalendarDays}
-                    label="My Bookings"
-                    showLabel={sidebarOpen}
-                />
-            )}
+                    <SidebarLink
+                        to="/bookings"
+                        icon={CalendarDays}
+                        label="My Bookings"
+                        // badge={bookingBadge}
+                        showLabel={sidebarOpen}
+                    />
+                 )}
 
                 {/* ── Dashboard accordion (photographer only) ── */}
                 {isPhotographer && (
@@ -224,10 +241,23 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                             >
                                 <HiOutlineViewGrid className={`h-6 w-6 shrink-0 ${iconColor(isDashboardRoute)}`} />
                                 <span style={labelStyle}>Dashboard</span>
+
+                                {/* badge — expanded: numeric pill before the chevron */}
+                                {dashboardBadgeTotal > 0 && sidebarOpen && (
+                                    <span className="ml-auto mr-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                                        {dashboardBadgeTotal}
+                                    </span>
+                                )}
+
                                 {sidebarOpen && (
                                     dashboardOpen
-                                        ? <HiOutlineChevronDown  className="h-4 w-4 shrink-0 ml-auto text-slate-500 dark:text-gray-400" />
-                                        : <HiOutlineChevronRight className="h-4 w-4 shrink-0 ml-auto text-slate-500 dark:text-gray-400" />
+                                        ? <HiOutlineChevronDown  className="h-4 w-4 shrink-0 text-slate-500 dark:text-gray-400" />
+                                        : <HiOutlineChevronRight className="h-4 w-4 shrink-0 text-slate-500 dark:text-gray-400" />
+                                )}
+
+                                {/* badge — collapsed: small dot in the corner, matches SidebarLink's collapsed style */}
+                                {dashboardBadgeTotal > 0 && !sidebarOpen && (
+                                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-sm" />
                                 )}
                             </button>
                         </Tooltip>
@@ -235,7 +265,17 @@ const UserSidebar = ({ unreadMessageCount = 0, sidebarOpen = false, onToggle }) 
                         {dashboardOpen && sidebarOpen && (
                             <div className="mt-1 flex flex-col gap-0.5">
                                 {dashboardItems.map(item => (
-                                    <SidebarLink key={item.to} {...item} indent showLabel={sidebarOpen} />
+                                    <SidebarLink
+                                        key={item.to}
+                                        {...item}
+                                        badge={
+                                            item.label === 'Bookings' ? bookingBadge :
+                                            item.label === 'Workshop' ? workshopBadge :
+                                            0
+                                        }
+                                        indent
+                                        showLabel={sidebarOpen}
+                                    />
                                 ))}
                             </div>
                         )}

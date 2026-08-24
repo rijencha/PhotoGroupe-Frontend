@@ -165,7 +165,7 @@ const Chat = () => {
             if (convo) {
                 withConvo.push({
                     type: 'conversation', convo, user,
-                    name: convo.otherUsername ?? user.fullName ?? user.username ?? `User ${uid}`,
+                    name: user.fullName ?? convo.otherUsername ?? user.username ?? `User ${uid}`,
                     pic: convo.otherProfilePicture ?? user.profilePicture,
                     unread: convo.unreadCount ?? 0,
                     lastMsg: { text: convo.lastMessage },
@@ -187,7 +187,7 @@ const Chat = () => {
             .filter(c => { const uid = String(c.otherUserId ?? ''); return uid && !followedIds.has(uid); })
             .map(c => ({
                 type: 'conversation', convo: c, user: null,
-                name: c.otherUsername ?? 'Unknown',
+                name: c.otherFullName ?? c.otherUsername ?? 'Unknown',
                 pic: c.otherProfilePicture,
                 unread: c.unreadCount ?? 0,
                 lastMsg: c.lastMessage ?? c.messages?.at(-1),

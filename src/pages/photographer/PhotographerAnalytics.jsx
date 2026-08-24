@@ -14,6 +14,7 @@ import { getPhotographerBookings } from '../../services/booking';
 import { getPhotographerById } from '../../services/user';
 import { getFollowStats } from '../../services/follow';
 import { mostPinsService } from '../../services/mostPins';
+import { getRevenue } from '../../services/withdrawalService';
 
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -162,6 +163,7 @@ const PhotographerAnalytics = () => {
     const [bookings,    setBookings]    = useState([]);
     const [mostViewed,  setMostViewed]  = useState([]);
     const [mostSaved,   setMostSaved]   = useState([]);
+    const [revenue, setRevenue] = useState(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -170,12 +172,13 @@ const PhotographerAnalytics = () => {
             const userId = getCurrentUserId();
             if (!userId) throw new Error('Not logged in');
 
-            const [prof, follows, bkList, viewed, saved] = await Promise.all([
+            const [prof, follows, bkList, viewed, saved, revenueRes] = await Promise.all([
                 getPhotographerById(userId),
                 getFollowStats(userId),
                 fetchAllBookings(),
                 mostPinsService.getMostViewedById(userId, 5),
                 mostPinsService.getMostSavedById(userId, 5),
+                getRevenue().catch(() => null), 
             ]);
 
             setProfile(prof);
@@ -184,6 +187,7 @@ const PhotographerAnalytics = () => {
             // pin endpoints may return array or paged object
             setMostViewed(Array.isArray(viewed) ? viewed : viewed?.content ?? []);
             setMostSaved(Array.isArray(saved)   ? saved  : saved?.content  ?? []);
+            setRevenue(revenueRes);
         } catch (e) {
             setError(e.message);
         } finally {
@@ -205,9 +209,11 @@ const PhotographerAnalytics = () => {
         b => b.status === 'CONFIRMED' && new Date(b.eventDate) >= now
     ).length;
 
-    const totalEarnings      = bookings
-        .filter(b => b.paymentStatus === 'PAID')
-        .reduce((s, b) => s + (Number(b.price) || 0), 0);
+// const totalEarnings = bookings
+//     .filter(b => b.paymentStatus === 'PAID')
+//     .reduce((s, b) => s + (Number(b.price) || 0), 0);
+
+    const totalEarnings = revenue?.totalRevenue ?? 0;
 
     const profileViewsData   = buildRampData(profile?.profileViewCount  ?? 0, 'views');
     const followerGrowthData = buildRampData(followStats?.followersCount ?? 0, 'followers');
@@ -377,19 +383,9 @@ const PhotographerAnalytics = () => {
                             <PieChart>
                                 <Pie
                                     data={[
-                                            {
-                                                name: 'Paid',
-                                                value: bookings
-                                                    .filter(b => b.paymentStatus === 'PAID' && (b.status === 'CONFIRMED' || b.status === 'COMPLETED'))
-                                                    .reduce((s, b) => s + (Number(b.price) || 0), 0),
-                                            },
-                                            {
-                                                name: 'Unpaid',
-                                                value: bookings
-                                                    .filter(b => b.paymentStatus !== 'PAID' && (b.status === 'CONFIRMED' || b.status === 'COMPLETED'))
-                                                    .reduce((s, b) => s + (Number(b.price) || 0), 0),
-                                            },
-                                        ].filter(d => d.value > 0)}
+                                        { name: 'Paid',    value: revenue?.receivedRevenue ?? 0 },
+                                        { name: 'Pending', value: revenue?.pendingRevenue  ?? 0 },
+                                    ].filter(d => d.value > 0)}
                                     dataKey="value"
                                     nameKey="name"
                                     cx="50%"

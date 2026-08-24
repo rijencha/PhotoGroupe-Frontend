@@ -124,3 +124,12 @@ export const getWorkshopParticipants = async (workshopId) => {
     });
     return handleResponse(res);
 };
+
+
+export const getWorkshopEarnings = async () => {
+    const res = await fetch(`${API_BASE}/workshops/earnings`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+    });
+    return handleResponse(res);
+};

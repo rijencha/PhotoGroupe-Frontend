@@ -31,7 +31,10 @@ const AvatarUpload = ({ name, isOwner, existingPicture, onUploadSuccess }) => {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef(null);
 
-  const imgSrc   = localImg || existingPicture || null;
+  // const imgSrc   = localImg || existingPicture || null;
+  const imgSrc = localImg || (existingPicture
+    ? `${existingPicture}${existingPicture.includes('?') ? '&' : '?'}v=${Date.now()}`
+    : null);
   const initials = name
     ? name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
     : '?';
@@ -468,7 +471,7 @@ const UserProfile = () => {
   const firstName = profileUser.fullName?.split(' ')[0] || 'User';
 
   return (
-    <div className="w-full px-4 py-10 space-y-6 dark:bg-black">
+    <div className="w-full px-4 space-y-6 dark:bg-black">
 
       {/* ── Hero Card ── */}
       <div className="bg-white dark:bg-black border border-slate-100 dark:border-gray-800 rounded-2xl shadow-sm dark:shadow-none overflow-hidden">

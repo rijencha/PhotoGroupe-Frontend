@@ -1,7 +1,6 @@
 import { motion } from "framer-motion";
 import { Star, MapPin, Calendar, ArrowLeft, Rocket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "../../ui/Button";
 import BookingForm from "../../components/user/booking/BookingForm";
 import { useEffect, useState } from "react";
 import { getAllPhotographers } from "../../services/user";
@@ -9,6 +8,7 @@ import { getTopPinsByUser } from "../../services/pinFeed";
 import { cancelBooking, getMyBookings } from "../../services/booking";
 import { createPortal } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
+import { Button } from "../../ui/button";
 
 const STATUS_STYLES = {
   PENDING:   "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400",
@@ -39,7 +39,7 @@ const PhotographerList = () => {
   const { currentUser } = useAuth();
   const [bookingTarget, setBookingTarget] = useState(null);
   const [photographers, setPhotographers] = useState([]);
-  const [photographerPins, setPhotographerPins] = useState({}); // { [id]: pin[] }
+  const [photographerPins, setPhotographerPins] = useState({});
   const [loading, setLoading] = useState(true);
   const [bookingStatusMap, setBookingStatusMap] = useState({});
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -48,7 +48,6 @@ const PhotographerList = () => {
   useEffect(() => {
     getAllPhotographers()
       .then(async (list) => {
-        // Backend now returns photographers already ranked — use as-is
         setPhotographers(list);
         const [entries, myBookings] = await Promise.all([
           Promise.allSettled(list.map(p => getTopPinsByUser(p.id, 6))),
@@ -72,58 +71,56 @@ const PhotographerList = () => {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
-const handleCancel = async () => {
-  if (!cancelTarget) return;
-  setCancelling(true);
-  try {
-    await cancelBooking(cancelTarget.bookingId);
-    setBookingStatusMap(prev => ({
-      ...prev,
-      [cancelTarget.photographerId]: { status: "CANCELLED", bookingId: cancelTarget.bookingId }
-    }));
-    setCancelTarget(null);
-  } catch (err) {
-    console.error(err);
-  } finally {
-    setCancelling(false);
-  }
-};
 
-  // Fills any pin count (1–6) to always render 6 cells
+  const handleCancel = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      await cancelBooking(cancelTarget.bookingId);
+      setBookingStatusMap(prev => ({
+        ...prev,
+        [cancelTarget.photographerId]: { status: "CANCELLED", bookingId: cancelTarget.bookingId }
+      }));
+      setCancelTarget(null);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const buildGrid = (pins = []) => pins.slice(0, 6);
-
-// replace the entire pin grid div with this:
 
   return (
     <section id="photographers" className="bg-slate-50 dark:bg-black min-h-screen">
       <div className="container mx-auto px-4 md:px-6">
         <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-12"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <button
-                onClick={() => navigate(-1)}
-                className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-sky-400 dark:hover:text-sky-400"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back</span>
-              </button>
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="mb-12"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+            <button
+              onClick={() => navigate(-1)}
+              className="flex items-center gap-2 self-start text-slate-500 dark:text-slate-400 hover:text-sky-400 dark:hover:text-sky-400"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
 
-              <h2 className="text-4xl font-extrabold text-slate-800 dark:text-slate-100 md:text-5xl">
-                All <span className="text-sky-500 dark:text-sky-400">Photographers</span>
-              </h2>
+            <h2 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 text-center sm:text-4xl md:text-5xl">
+              All <span className="text-sky-500 dark:text-sky-400">Photographers</span>
+            </h2>
 
-              {/* spacer to balance the back button */}
-              <div className="w-16" />
-            </div>
+            {/* spacer to balance the back button — desktop only */}
+            <div className="hidden w-16 sm:block" />
+          </div>
 
-            <p className="text-center text-lg text-slate-500 dark:text-slate-400">
-              Book talented photographers for your next project or event
-            </p>
-          </motion.div>
+          <p className="text-center text-base text-slate-500 dark:text-slate-400 sm:text-lg">
+            Book talented photographers for your next project or event
+          </p>
+        </motion.div>
 
         {loading ? (
           <div className="py-20 text-center text-slate-400 dark:text-slate-500">Loading photographers…</div>
@@ -134,7 +131,7 @@ const handleCancel = async () => {
             <p className="text-sm text-slate-400 dark:text-slate-500 mb-4">
               {photographers.length} photographer{photographers.length !== 1 ? 's' : ''} found
             </p>
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
               {photographers.map((photographer, index) => {
                 const gridCells = buildGrid(photographerPins[photographer.id]);
                 const pins = photographerPins[photographer.id] ?? [];
@@ -151,9 +148,7 @@ const handleCancel = async () => {
                     transition={{ delay: index * 0.05 }}
                     className="group rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-black overflow-hidden transition-all duration-300 hover:border-sky-400 dark:hover:border-sky-600 hover:shadow-md dark:hover:shadow-none"
                   >
-                    {/* Pin grid — adaptive layout */}
                     <div className="relative w-full overflow-hidden" style={{ height: '112px' }}>
-                      {/* Featured badge — visible to everyone regardless of viewer */}
                       {photographer.promoted && (
                         <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-sky-500/90 dark:bg-sky-600/90 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm">
                           <Rocket className="w-3 h-3" />
@@ -215,10 +210,9 @@ const handleCancel = async () => {
                           ))}
                         </div>
                       )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent pointer-events-none" />
-
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent pointer-events-none" />
                     </div>
-                    {/* Body */}
+
                     <div className="px-3 pb-3">
                       <div onClick={() => navigate(`/Lists/${photographer.id}`)} className="cursor-pointer">
                         <div className="relative -mt-6 mb-2.5">
@@ -229,17 +223,16 @@ const handleCancel = async () => {
                             }
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] mb-0">
                             {photographer.fullName}
                           </p>
                           <BookingBadge status={bookingStatusMap[photographer.id]?.status} />
-                      </div>
+                        </div>
                       </div>
 
                       <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">{photographer.specialty}</p>
 
-                      {/* Boost expiry — visible only to the photographer themselves */}
                       {boostEndLabel && (
                         <p className="flex items-center gap-1 text-[11px] font-medium text-sky-600 dark:text-sky-400 mb-2">
                           <Rocket className="w-3 h-3" />
@@ -253,13 +246,13 @@ const handleCancel = async () => {
                           <strong className="text-slate-700 dark:text-slate-200">
                             {photographer.averageRating > 0 ? photographer.averageRating : '—'}
                           </strong>
-                          </span>
-                          <span>{photographer.reviewCount ?? 0} reviews</span>
-                          <span>·</span>
-                          <span>{photographer.pinCount ?? 0} pins</span>
+                        </span>
+                        <span>{photographer.reviewCount ?? 0} reviews</span>
+                        <span>·</span>
+                        <span>{photographer.pinCount ?? 0} pins</span>
                       </div>
 
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                           <MapPin className="w-3.5 h-3.5" />
                           {photographer.location ?? 'Unknown'}
@@ -294,16 +287,15 @@ const handleCancel = async () => {
         )}
       </div>
 
-      {/* Booking Modal — unchanged */}
       {cancelTarget && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
           onClick={e => e.target === e.currentTarget && setCancelTarget(null)}
         >
-          <div className="bg-white dark:bg-black border border-transparent dark:border-slate-700 rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+          <div className="bg-white dark:bg-black border border-transparent dark:border-slate-700 rounded-2xl shadow-2xl p-6 w-full max-w-sm">
             <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-1">Cancel Booking</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">Are you sure you want to cancel this booking? This cannot be undone.</p>
-            <div className="flex gap-3 justify-end">
+            <div className="flex gap-3 justify-end flex-wrap">
               <button
                 onClick={() => setCancelTarget(null)}
                 className="px-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900 transition"
@@ -325,12 +317,12 @@ const handleCancel = async () => {
 
       {bookingTarget && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
           onClick={e => e.target === e.currentTarget && setBookingTarget(null)}
         >
           <div className="relative flex w-full max-w-2xl flex-col rounded-2xl bg-white dark:bg-black border border-transparent dark:border-slate-700 shadow-2xl" style={{ maxHeight: "92vh" }}>
             <div className="mx-auto mt-3 h-1 w-10 flex-shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-4">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-4 sm:px-6">
               <div>
                 <p className="text-xs font-medium uppercase tracking-widest text-slate-400 dark:text-slate-500">New Booking</p>
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Book a Session</h2>

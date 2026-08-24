@@ -11,6 +11,10 @@ import LayoutSkeleton from '../../ui/LayoutSkeleton';
 import EventCreate from '../../components/user/events/eventCreate';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import AlbumForm from '../../components/user/pins/AlbumForm';
+import { ROLES } from '../../constants/roles';
+import { useBookingBadge } from '../../hooks/useBookingBadge';
+import { useWorkshopBadge } from '../../hooks/useWorkshopBadge';
+import { HomeRefreshProvider } from '../../context/HomeRefreshContext';
 
 const SIDEBAR_OPEN_WIDTH   = 200;
 const SIDEBAR_CLOSED_WIDTH = 72;
@@ -197,7 +201,10 @@ const Layout = () => {
   const headerHeight    = useHeaderHeight();
   useScrollToTop();
 
-   const { unreadCount, refreshUnreadCount } = useUnreadMessages();
+  const isPhotographer = currentUser?.role === ROLES.PHOTOGRAPHER;
+  const { unreadCount, refreshUnreadCount } = useUnreadMessages();
+  const { bookingBadge } = useBookingBadge(currentUser, isPhotographer);
+  const { workshopBadge } = useWorkshopBadge(isPhotographer);
 
   const [sidebarOpen, setSidebarOpen]     = useState(false);
   const [pinModalOpen, setPinModalOpen]   = useState(false);
@@ -205,10 +212,12 @@ const Layout = () => {
   const [postModalOpen, setPostModalOpen] = useState(false);
 
   const isLoggedIn   = !!currentUser;
-  const isHomePage = pathname === '/';
+  // const isHomePage = pathname === '/' || pathname === '/auth';
+  const isRootPath   = pathname === '/' || pathname === '/auth';
+  const isLandingPage = isRootPath && !isLoggedIn;   // LandingHome / AuthForm — logged-out root
   const isMessagesPage = pathname.startsWith('/messages');
   const isSettingsPage = pathname.startsWith('/settings');
-  const isFullWidthPage = isHomePage || isMessagesPage || isSettingsPage;
+  const isFullWidthPage = isRootPath  || isMessagesPage || isSettingsPage;
   const hasSidebar   = isLoggedIn;
 
   useEffect(() => {
@@ -243,6 +252,7 @@ const Layout = () => {
   const contentMargin = hasSidebar ? sidebarWidth : 0;
 
   return (
+    <HomeRefreshProvider>
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-black">
       <Header />
 
@@ -260,6 +270,8 @@ const Layout = () => {
           >
             <UserSidebar
               unreadMessageCount={unreadCount}
+              bookingBadge={bookingBadge}
+              workshopBadge={workshopBadge}
               sidebarOpen={sidebarOpen}
               onToggle={() => setSidebarOpen((prev) => !prev)}
             />
@@ -289,7 +301,7 @@ const Layout = () => {
         </main>
       </div>
 
-      {isOwnProfile && (
+      {!isMessagesPage && !isLandingPage && !isSettingsPage && (
         <div
           style={{
             marginLeft: contentMargin,
@@ -301,7 +313,7 @@ const Layout = () => {
       )}
 
       {/* ── Speed dial FAB ── */}
-      {isLoggedIn && !isMessagesPage && (
+      {isLoggedIn && !isMessagesPage && !isSettingsPage && (
         <>
           {dialOpen && (
             <div
@@ -350,6 +362,7 @@ const Layout = () => {
         </>
       )}
     </div>
+    </HomeRefreshProvider>
   );
 };
 

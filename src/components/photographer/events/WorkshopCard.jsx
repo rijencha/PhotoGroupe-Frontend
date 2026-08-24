@@ -1,19 +1,30 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Calendar, MapPin, Clock, ChevronRight, MoreHorizontal, EyeOff, Flag } from "lucide-react";
+import { Calendar, MapPin, Clock, ChevronRight, MoreHorizontal, EyeOff, Flag, Check, Hourglass, X } from "lucide-react";
 import { excludeWorkshop } from "../../../services/restrictService";
+import { getMyWorkshopRegistration } from "../../../services/workshopService";
+import { useAuth } from "../../../context/AuthContext";
 import { useToast } from "../../../hooks/useToast";
 import { ToastContainer } from "../../../ui/Toast";
 import ReportModal from "../../admin/report/ReportModel";
 import { REPORT_CONTEXT_TYPES } from "../../../constants/reportConstants";
 
+// ── Registration status → badge styling ──────────────────────────────────
+const REG_STATUS_META = {
+  CONFIRMED:        { label: "Joined",  Icon: Check,     className: "bg-emerald-800 text-emerald-100" },
+  PENDING_PAYMENT:  { label: "Pending", Icon: Hourglass, className: "bg-amber-700 text-amber-100" },
+  PENDING:          { label: "Pending", Icon: Hourglass, className: "bg-amber-700 text-amber-100" },
+  CANCELLED:        { label: "Cancelled", Icon: X,       className: "bg-slate-600 text-slate-100" },
+};
 
 const WorkshopCard = ({ workshop, onNotInterested }) => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false); 
   const [reportOpen, setReportOpen] = useState(false); 
+  const [registration, setRegistration] = useState(null);
   const menuRef = useRef(null);
   const { toasts, dismiss, success, error } = useToast();
 
@@ -28,6 +39,18 @@ const WorkshopCard = ({ workshop, onNotInterested }) => {
     coverImage,
     photographer,
   } = workshop;
+
+  // ── Fetch this user's registration status for this workshop ──
+  useEffect(() => {
+    if (!currentUser || !id) return;
+    let cancelled = false;
+    getMyWorkshopRegistration(id)
+      .then((data) => { if (!cancelled) setRegistration(data); })
+      .catch(() => { if (!cancelled) setRegistration(null); });
+    return () => { cancelled = true; };
+  }, [id, currentUser?.id]);
+
+  const regMeta = registration?.status ? REG_STATUS_META[registration.status] : null;
 
   const initials = photographer.name
     .split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
@@ -52,7 +75,7 @@ const WorkshopCard = ({ workshop, onNotInterested }) => {
     try {
       await excludeWorkshop(id);
       success("Workshop hidden", "You won't see this in your feed anymore.");
-      setHidden(true); // start exit animation immediately (real-time feedback)
+      setHidden(true);
     } catch (err) {
       console.error(err);
       error("Couldn't hide this workshop", "Please try again.");
@@ -85,19 +108,26 @@ const WorkshopCard = ({ workshop, onNotInterested }) => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
 
-              {/* Price tag — top, leaves room for the menu button */}
+              {/* Price tag */}
               <span className="absolute top-3 left-3 bg-neutral-900 dark:bg-black text-sky-400 dark:text-sky-400 text-xs font-semibold px-2.5 py-1 rounded-full">
                 NPR {price.toLocaleString()}
               </span>
 
-              {/* Seats badge — moved to bottom-left, out of the top row entirely */}
-              <span className={`absolute bottom-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full max-w-[calc(100%-1.5rem)] truncate ${
-                isAlmostFull
-                  ? "bg-red-700 text-red-200"
-                  : "bg-emerald-800 text-emerald-100"
-              }`}>
-                {isAlmostFull ? `Only ${seatsAvailable} seats left` : `${seatsAvailable} seats available`}
-              </span>
+              {/* Registration status badge — takes priority over the seats badge when present */}
+              {regMeta ? (
+                <span className={`absolute bottom-3 left-3 flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full ${regMeta.className}`}>
+                  <regMeta.Icon className="w-3 h-3" />
+                  {regMeta.label}
+                </span>
+              ) : (
+                <span className={`absolute bottom-3 left-3 text-xs font-medium px-2.5 py-1 rounded-full max-w-[calc(100%-1.5rem)] truncate ${
+                  isAlmostFull
+                    ? "bg-red-700 text-red-200"
+                    : "bg-emerald-800 text-emerald-100"
+                }`}>
+                  {isAlmostFull ? `Only ${seatsAvailable} seats left` : `${seatsAvailable} seats available`}
+                </span>
+              )}
 
               {/* 3-dot menu */}
               <div className="absolute top-2 right-2" ref={menuRef}>

@@ -30,13 +30,17 @@ const PinGrid = ({
     }
 
     return (
-            <div className={`gap-3 w-full ${
-                columns === 'related'
-                    ? 'columns-2 sm:columns-3'
-                    : columns === 'portfolio'
-                        ? 'columns-2 sm:columns-3 md:columns-4'   // ← matches Profile's Pins tab exactly
-                        : 'columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6'
-            }`}>
+            <div
+                className={`gap-3 w-full ${
+                    columns === 'related'
+                        ? 'columns-2 sm:columns-3'
+                        : columns === 'portfolio'
+                            ? 'columns-2 sm:columns-3 md:columns-4'
+                            : columns === 'saved'
+                                ? 'columns-2 sm:columns-3 md:columns-4 lg:columns-4 xl:columns-4'
+                                : 'columns-2 sm:columns-3 md:columns-4 lg:columns-5 xl:columns-6'
+                }`}
+            >
             {pins.map((pin, index) => (
                 <div
                     key={`${pin.id}-${index}`}

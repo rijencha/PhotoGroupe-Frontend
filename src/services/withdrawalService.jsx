@@ -165,3 +165,12 @@ export async function downloadWithdrawalReceipt(withdrawalId) {
 
     window.URL.revokeObjectURL(url);
 }
+
+// ── Revenue ────────────────────────────────────────────────────────────
+
+export async function getRevenue() {
+    const res = await fetch(`${API_BASE}/payouts/revenue`, {
+        headers: getAuthHeaders(),
+    });
+    return handleResponse(res);
+}

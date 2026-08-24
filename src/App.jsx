@@ -74,6 +74,8 @@ import BookingManagement from './pages/admin/booking&workshop/BookingManagement'
 import WorkshopManagement from './pages/admin/booking&workshop/WorkshopManagement';
 import AboutUs from './pages/Aboutus';
 import ExplorePin from './pages/ExplorePin';
+import LandingHome from './pages/user/LandingHome';
+import RootIndex from './pages/user/RootIndex';
 
 
 function App() {
@@ -81,6 +83,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/about" element={<AboutUs />} />
+       
         <Route path="/oauth2/callback" element={<OAuthCallback />} />
         {/* <Route path="/forgot-password" element={<ForgotPassword />} /> */}
         <Route path="/payment/esewa" element={<Payment/>} />
@@ -89,8 +92,9 @@ function App() {
         {/* <Route path="/auth" element={<AuthForm />} /> */}
         {/* User-facing routes */}
         <Route path="/" element={<Layout />}>
-          <Route index element={<Home />} />
-           <Route path="auth" element={<Home />} />
+          <Route index element={<RootIndex />} />
+            <Route path="auth" element={<Home />} />
+            <Route path="auth" element={<RootIndex />} />
           <Route path="onboarding" element={<Onboarding />} />
           <Route path="lists" element={<PhotographerList />} />
           <Route path="lists/:photographerId" element={<Profile/>} />

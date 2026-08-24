@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Calendar, Users, CheckCircle2, Wallet, Clock3, Plus,
 } from "lucide-react";
-import { deleteWorkshop, getMyWorkshops, updateWorkshopStatus } from "../../services/workshopService";
+import { deleteWorkshop, getMyWorkshops, getWorkshopEarnings, updateWorkshopStatus } from "../../services/workshopService";
 import PhotographerWorkshopCard from "../../components/photographer/events/PhotographerWorkshopCard";
 import WorkshopFormModal from "../../components/photographer/events/WorkshopFormModal";
 import { ToastContainer } from "../../ui/Toast";
@@ -52,6 +52,7 @@ const PhotographerWorkshop = () => {
   const [toasts, setToasts] = useState([]);
   const [formOpen, setFormOpen] = useState(false);
   const [editingWorkshop, setEditingWorkshop] = useState(null);
+  const [totalEarnings, setTotalEarnings] = useState(0);
 
   const showToast = (toast) => {
     const id = crypto.randomUUID();
@@ -61,30 +62,40 @@ const PhotographerWorkshop = () => {
   const dismissToast = (id) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
   const loadWorkshops = () => {
-    setLoading(true);
-    setError(null);
-    getMyWorkshops()
-      .then((data) => setWorkshops(Array.isArray(data) ? data : data?.content ?? []))
-      .catch((err) => {
-        console.error(err);
-        setError(err.message || "Failed to load your workshops");
-      })
-      .finally(() => setLoading(false));
+      setLoading(true);
+      setError(null);
+      Promise.all([
+          getMyWorkshops(),
+          getWorkshopEarnings().catch(() => 0),
+      ])
+          .then(([workshopsData, earnings]) => {
+              setWorkshops(Array.isArray(workshopsData) ? workshopsData : workshopsData?.content ?? []);
+              setTotalEarnings(earnings ?? 0);
+          })
+          .catch((err) => {
+              console.error(err);
+              setError(err.message || "Failed to load your workshops");
+          })
+          .finally(() => setLoading(false));
   };
 
   useEffect(() => {
-    loadWorkshops();
+      loadWorkshops();
   }, []);
 
   const now = new Date();
   const endedWorkshops = workshops.filter((w) => new Date(w.workshopDate) < now);
   const upcomingWorkshops = workshops.filter((w) => new Date(w.workshopDate) >= now);
 
+  const sortedWorkshops = [...workshops].sort(
+    (a, b) => new Date(b.workshopDate) - new Date(a.workshopDate)
+  );
+
   const totalParticipants = workshops.reduce(
     (sum, w) => sum + (w.registeredCount ?? Math.max((w.totalSeats ?? 0) - (w.seatsAvailable ?? 0), 0)),
     0
   );
-  const totalEarnings = workshops.reduce((sum, w) => sum + (w.confirmedEarnings ?? 0), 0);
+
   const pendingPayment = workshops.reduce((sum, w) => sum + (w.pendingPayout ?? 0), 0);
 
   const stats = [
@@ -193,7 +204,7 @@ const PhotographerWorkshop = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {workshops.map((workshop) => (
+          {sortedWorkshops.map((workshop) => (
             <PhotographerWorkshopCard
               key={workshop.id}
               workshop={workshop}

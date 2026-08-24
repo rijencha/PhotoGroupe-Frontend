@@ -165,24 +165,24 @@ const handleCancel = async () => {
 
   return (
     <section id="photographers" className="bg-slate-50 dark:bg-black">
-      <div className="container mx-auto">
+      <div className="container mx-auto px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-12 relative text-center"
+          className="mb-12 flex flex-col items-center gap-3 text-center sm:relative sm:block"
         >
           <div>
-            <h2 className="mb-3 text-4xl font-extrabold text-slate-800 dark:text-slate-100 md:text-5xl">
+            <h2 className="mb-3 text-3xl font-extrabold text-slate-800 dark:text-slate-100 sm:text-4xl md:text-5xl">
               Top <span className="text-sky-500 dark:text-sky-400">Photographers</span>
             </h2>
-            <p className="text-lg text-slate-500 dark:text-slate-400">
+            <p className="text-base text-slate-500 dark:text-slate-400 sm:text-lg">
               Book talented photographers for your next project or event
             </p>
           </div>
           <span
             onClick={() => navigate("/lists")}
-            className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-1 text-sky-500 dark:text-sky-400 hover:text-sky-600 dark:hover:text-sky-300 font-medium transition-colors cursor-pointer"
+            className="flex items-center gap-1 font-medium text-sky-500 transition-colors hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300 cursor-pointer sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2"
           >
             View All <span className="text-lg">→</span>
           </span>
@@ -193,7 +193,7 @@ const handleCancel = async () => {
         ) : photographers.length === 0 ? (
           <div className="py-20 text-center text-slate-400 dark:text-slate-500">No photographers found.</div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {photographers.map((photographer, index) => {
               const isSelf = currentUser?.id === photographer.id;
               const boostEndLabel = photographer.promoted && isSelf ? formatBoostEndDate(photographer.boostEndAt) : null;
@@ -219,7 +219,7 @@ const handleCancel = async () => {
                           }
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold text-slate-800 dark:text-slate-100 text-[15px] mb-0">
                           {photographer.fullName}
                         </p>
@@ -249,7 +249,7 @@ const handleCancel = async () => {
                       <span>{photographer.pinCount ?? 0} pins</span>
                     </div>
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                         <MapPin className="w-3.5 h-3.5" />
                         {photographer.location ?? 'Unknown'}
@@ -284,13 +284,13 @@ const handleCancel = async () => {
       </div>
       {cancelTarget && createPortal(
       <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60"
+        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
         onClick={e => e.target === e.currentTarget && setCancelTarget(null)}
       >
-        <div className="bg-white dark:bg-black border border-transparent dark:border-slate-700 rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+        <div className="bg-white dark:bg-black border border-transparent dark:border-slate-700 rounded-2xl shadow-2xl p-6 w-full max-w-sm">
           <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-1">Cancel Booking</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">Are you sure you want to cancel this booking? This cannot be undone.</p>
-          <div className="flex gap-3 justify-end">
+          <div className="flex gap-3 justify-end flex-wrap">
             <button
               onClick={() => setCancelTarget(null)}
               className="px-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900 transition"
@@ -312,12 +312,12 @@ const handleCancel = async () => {
 
       {bookingTarget && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
           onClick={e => e.target === e.currentTarget && setBookingTarget(null)}
         >
           <div className="relative flex w-full max-w-2xl flex-col rounded-2xl bg-white dark:bg-black border border-transparent dark:border-slate-700 shadow-2xl" style={{ maxHeight: "92vh" }}>
             <div className="mx-auto mt-3 h-1 w-10 flex-shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 py-4">
+            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-4 sm:px-6">
               <div>
                 <p className="text-xs font-medium uppercase tracking-widest text-slate-400 dark:text-slate-500">New Booking</p>
                 <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Book a Session</h2>

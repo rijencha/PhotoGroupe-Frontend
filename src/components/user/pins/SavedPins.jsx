@@ -84,7 +84,7 @@ const SavedPins = ({ currentUserId = 'user-1' }) => {
       <p className="text-xs text-slate-400 font-medium">
         {pins.length} saved {pins.length === 1 ? 'pin' : 'pins'} — only visible to you
       </p>
-      <PinGrid pins={pins} onUnsave={handleUnsave} showOwnerActions={false} currentUserId={currentUserId} />
+      <PinGrid pins={pins} onUnsave={handleUnsave} showOwnerActions={false} currentUserId={currentUserId} columns="saved" />
     </div>
   );
 };

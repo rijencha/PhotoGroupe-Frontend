@@ -8,7 +8,7 @@ import { useAuth } from '../../../context/AuthContext';
 
 const OnboardingModal = ({ onComplete }) => {
     const navigate = useNavigate();
-    const { login } = useAuth();
+    const { currentUser, login } = useAuth();
     const [selectedInterests, setSelectedInterests] = useState([]);
     const [error, setError] = useState('');
 
@@ -19,28 +19,6 @@ const OnboardingModal = ({ onComplete }) => {
                 : [...prev, interest]   
         );
     };
-
-    // const handleComplete = async () => {
-    //     setError('');
-    //     try {
-    //         const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER'));
-    //         if (!currentUser || !currentUser.id) {
-    //             throw new Error("No user found. Please log in again.");
-    //         }
-
-    //         // Save the interests to the server
-    //         const updatedUser = await updateUserInterests(currentUser.id, selectedInterests);
-
-    //         // Update user info in local storage
-    //         localStorage.setItem('CURRENT_USER', JSON.stringify(updatedUser));
-
-    //         // Navigate to the home page
-    //         navigate('/');
-
-    //     } catch (err) {
-    //         setError(err.message);
-    //     }
-    // };
 
     const handleComplete = async () => {
         setError('');
@@ -82,7 +60,7 @@ const OnboardingModal = ({ onComplete }) => {
 
             {error && <p className="text-sm text-red-600 text-center mt-4">{error}</p>}
 
-            <div className="mt-8 text-center">
+            <div className="mt-8 flex flex-col items-center gap-3">
                 <button
                     onClick={handleComplete}
                     className="bg-sky-500 text-white px-10 py-3 rounded-full hover:bg-sky-600 font-semibold shadow-md text-lg transition-colors disabled:bg-slate-400"
@@ -90,18 +68,24 @@ const OnboardingModal = ({ onComplete }) => {
                 >
                     Done
                 </button>
-                 {selectedInterests.length === 0 && (
+                <span className="text-gray-400 text-sm">or</span>
+                <button
+                    type="button"
+                    onClick={() => {
+                        const storedUser = currentUser ?? JSON.parse(localStorage.getItem('CURRENT_USER') || 'null');
+                        if (storedUser?.id) {
+                            localStorage.setItem('onboarding_done_' + storedUser.id, 'true');
+                        }
+                        navigate(storedUser?.role === 'PHOTOGRAPHER' ? '/dashboard' : '/');
+                    }}
+                    className="text-sm text-gray-400 hover:text-gray-600"
+                >
+                    Skip for now
+                </button>
+                {selectedInterests.length === 0 && (
                     <p className="text-xs text-slate-500 mt-2">Please select at least one interest to continue.</p>
                 )}
             </div>
-            <span className="mx-4 text-gray-400">or</span>
-                <button
-                        type="button"
-                        onClick={() => navigate('/dashboard')}
-                        className="w-full text-center text-sm text-gray-400 hover:text-gray-600"
-                    >
-                        Skip for now
-                </button>
         </div>
     );
 };

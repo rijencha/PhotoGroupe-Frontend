@@ -101,6 +101,22 @@ const ShareCardMessage = ({ data }) => {
     );
 };
 
+const TypingBubble = ({ otherUser }) => (
+    <div className="flex justify-start mb-1">
+        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-violet-400 flex items-center justify-center text-white text-[10px] font-bold overflow-hidden flex-shrink-0 mr-2 mt-1 self-end">
+            {otherUser?.profilePicture
+                ? <img src={otherUser.profilePicture} alt="" className="w-full h-full object-cover" />
+                : initials(otherUser?.fullName)
+            }
+        </div>
+        <div className="px-4 py-3 rounded-2xl rounded-bl-sm bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 animate-bounce [animation-delay:-0.3s]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 animate-bounce [animation-delay:-0.15s]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500 animate-bounce" />
+        </div>
+    </div>
+);
+
 const WorkshopCardMessage = ({ data, onOpen }) => {
     const { title, images = [], location, workshopDate, price } = data;
     const formattedDate = workshopDate
@@ -297,6 +313,21 @@ const ChatPanel = ({
             .finally(() => { if (!cancelled) setRestrictionLoaded(true); });
         return () => { cancelled = true; };
     }, [otherUser?.id]);
+
+    useEffect(() => {
+        if (messages.length === 0 && !isTyping) return;
+        const el = scrollRef.current;
+        if (!el) return;
+        setTimeout(() => {
+            if (isAtBottomRef.current) {
+                el.scrollTop = el.scrollHeight;
+                setUnreadCount(0);
+            } else if (messages.length > 0) {
+                setShowScrollBtn(true);
+                setUnreadCount(prev => prev + 1);
+            }
+        }, 50);
+    }, [messages, isTyping]);
 
     // ── Side panel actions ────────────────────────────────────────────────
     const handleMarkRead = async () => {
@@ -545,7 +576,10 @@ const ChatPanel = ({
                     </div>
                     <div className="flex-1 min-w-0">
                         <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm leading-tight truncate">{otherUser?.fullName}</p>
-                        <p className="text-xs text-emerald-500 dark:text-emerald-400 font-medium">{isTyping ? 'typing…' : 'Online'}</p>
+                        {/* <p className="text-xs text-emerald-500 dark:text-emerald-400 font-medium">{isTyping ? 'typing…' : 'Online'}</p> */}
+                        {isTyping && (
+                            <p className="text-xs text-emerald-500 dark:text-emerald-400 font-medium">typing…</p>
+                        )}
                     </div>
                     <button
                         onClick={() => setSidePanelOpen(prev => !prev)}
@@ -678,6 +712,8 @@ const ChatPanel = ({
                                 </div>
                             );
                         })}
+
+                        {isTyping && <TypingBubble otherUser={otherUser} />}
 
                         {/* Scroll-to-bottom button */}
                         {showScrollBtn && (

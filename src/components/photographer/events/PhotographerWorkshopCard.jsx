@@ -32,7 +32,7 @@ const PhotographerWorkshopCard = ({ workshop, onViewParticipants, onEdit, onDele
             STATUS_STYLES[status] || "bg-slate-200/95 text-slate-700 dark:bg-slate-800/95 dark:text-slate-200"
           }`}
         >
-          {isEnded ? "ENDED" : status || "UPCOMING"}
+          {status === "CANCELLED" ? "CANCELLED" : isEnded ? "ENDED" : status || "UPCOMING"}
         </span>
 
         <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

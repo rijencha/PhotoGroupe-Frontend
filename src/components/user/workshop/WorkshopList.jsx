@@ -39,8 +39,13 @@ const WorkshopList = () => {
     return () => { cancelled = true; };
   }, [page]);
 
+  const now = new Date();
+  const upcomingWorkshops = workshops.filter(
+    (w) => !w.workshopDate || new Date(w.workshopDate) >= now
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-black">
+    <div>
       <div className="container mx-auto px-4 md:px-6 py-8">
 
         {/* Back */}
@@ -59,23 +64,23 @@ const WorkshopList = () => {
           className="mb-8"
         >
           <div className="text-center">
-            <h1 className="mb-3 text-4xl font-extrabold text-slate-800 dark:text-slate-100 md:text-5xl">
+            <h1 className="mb-3 text-3xl font-extrabold text-slate-800 dark:text-slate-100 sm:text-4xl md:text-5xl">
               Photography <span className="text-sky-500 dark:text-sky-400">Workshops</span>
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-base">
+            <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base">
               Learn from professional photographers through hands-on sessions
             </p>
           </div>
           {!loading && !error && (
             <p className="text-sm text-slate-400 dark:text-slate-500 mt-4 text-center">
-              {workshops.length} workshop{workshops.length !== 1 ? "s" : ""} available
+              {upcomingWorkshops.length} workshop{upcomingWorkshops.length !== 1 ? "s" : ""} available
             </p>
           )}
         </motion.div>
 
         {/* Loading skeleton */}
         {loading && (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {Array(6).fill(0).map((_, i) => (
               <div key={i} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-black overflow-hidden animate-pulse">
                 <div className="h-44 bg-slate-100 dark:bg-slate-800" />
@@ -95,17 +100,17 @@ const WorkshopList = () => {
         )}
 
         {/* Empty */}
-        {!loading && !error && workshops.length === 0 && (
+        {!loading && !error && upcomingWorkshops.length === 0 && (
           <div className="py-20 text-center text-slate-400 dark:text-slate-500">
             No workshops available right now.
           </div>
         )}
 
         {/* Grid */}
-        {!loading && !error && workshops.length > 0 && (
+        {!loading && !error && upcomingWorkshops.length > 0 && (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {workshops.map((workshop, index) => (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {upcomingWorkshops.map((workshop, index) => (
                 <motion.div
                   key={workshop.id}
                   initial={{ opacity: 0, y: 20 }}
@@ -119,7 +124,7 @@ const WorkshopList = () => {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex justify-center items-center gap-4 mt-10">
+              <div className="flex flex-wrap justify-center items-center gap-4 mt-10">
                 <button
                   onClick={() => setPage(p => Math.max(0, p - 1))}
                   disabled={page === 0}

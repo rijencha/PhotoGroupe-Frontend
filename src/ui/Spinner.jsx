@@ -1,40 +1,57 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 
-const Spinner = ({ size = 40, className = '', color = 'sky' }) => {
-  const lines = Array.from({ length: 12 });
+const Spinner = ({ size = 64, className = '', colorFrom = '#34d399', colorTo = '#2563eb' }) => {
+  const uid = useMemo(() => `p-spin-${Math.random().toString(36).slice(2, 9)}`, []);
 
-  const colorMap = {
-    sky:    'bg-sky-500 dark:bg-sky-400',
-    slate:  'bg-slate-500 dark:bg-slate-300',
-    white:  'bg-white dark:bg-slate-100',
-    red:    'bg-red-500 dark:bg-red-400',
-  };
+  // Geometry, in a 116x116 viewBox
+  const cx = 58, cy = 42, r = 34;
+  const legTop = 42, legBottom = 100, legX = 24;
 
-  const barColor = colorMap[color] || colorMap.sky;
+  const d = `
+    M ${legX} ${legBottom}
+    L ${legX} ${legTop}
+    A ${r} ${r} 0 1 1 ${cx + r} ${cy}
+    A ${r} ${r} 0 1 1 ${legX} ${legTop}
+  `;
+
+  const legLen = legBottom - legTop;
+  const circumference = 2 * Math.PI * r;
+  const totalLen = legLen + circumference;
 
   return (
     <div
-      className={`relative inline-block ${className}`}
+      className={`inline-block ${className}`}
       style={{ width: size, height: size }}
       role="status"
       aria-label="Loading"
     >
-      {lines.map((_, i) => (
-        <div
-          key={i}
-          className={`absolute rounded-full ${barColor}`}
+      <style>{`
+        @keyframes ${uid}-draw {
+          0%   { stroke-dashoffset: ${totalLen}; }
+          50%  { stroke-dashoffset: 0; }
+          100% { stroke-dashoffset: ${-totalLen}; }
+        }
+      `}</style>
+      <svg viewBox="0 0 116 116" width={size} height={size} fill="none">
+        <defs>
+          <linearGradient id={uid} x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor={colorFrom} />
+            <stop offset="100%" stopColor={colorTo} />
+          </linearGradient>
+        </defs>
+        <path
+          d={d}
+          stroke={`url(#${uid})`}
+          strokeWidth={18}
+          strokeLinecap="round"
+          strokeLinejoin="round"
           style={{
-            width: size * 0.08,
-            height: size * 0.24,
-            left: '50%',
-            top: '10%',
-            transformOrigin: `50% ${size * 0.4}px`,
-            transform: `translateX(-50%) rotate(${i * 30}deg)`,
-            animation: 'spinner-fade 1s linear infinite',
-            animationDelay: `${-1 + i * (1 / 12)}s`,
+            strokeDasharray: totalLen,
+            strokeDashoffset: totalLen,
+            animation: `${uid}-draw 1.8s ease-in-out infinite`,
           }}
         />
-      ))}
+      </svg>
     </div>
   );
 };

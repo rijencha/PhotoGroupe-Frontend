@@ -105,6 +105,7 @@ const SearchResults = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [bookingTarget, setBookingTarget] = useState(null);
+  const [hasAd, setHasAd] = useState(true);
 
   useEffect(() => {
     if (!query) {
@@ -163,8 +164,9 @@ const SearchResults = () => {
           No exact matches — here's some trending content you might like instead.
         </p>
       )}
-          <div className="mb-8 w-200 aspect-[19/7] overflow-hidden rounded-lg">
-            <AdBanner slot="SEARCH_RESULTS" className="h-full w-full object-cover" />
+      
+          <div className="mb-8 w-full overflow-hidden rounded-lg empty:hidden">
+            <AdBanner slot="SEARCH_RESULTS" className="w-full object-cover" />
           </div>
 
       {/* Photographers */}
